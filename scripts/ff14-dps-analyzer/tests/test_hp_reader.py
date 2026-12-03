@@ -147,6 +147,19 @@ class TestCleanSeries:
         )
         assert [p.percent for p in s.points] == [60.2]
 
+    def test_rejects_reading_while_bar_hidden(self) -> None:
+        # バーが見えない間の誤読（0.2）を採用すると、以降の正しい値がすべて「増加」で捨てられる
+        n = 7
+        s = hr.clean_series(
+            times=np.arange(n, dtype=float),
+            percent=np.array([60.2, 60.2, 0.2, 0.2, 59.0, 59.0, 59.0]),
+            confidence=np.full(n, 0.9),
+            fraction=np.array([0.61, 0.61, np.nan, np.nan, 0.6, 0.6, 0.6]),
+            start=0,
+            reset=n,
+        )
+        assert [p.percent for p in s.points] == [60.2, 59.0]
+
     def test_no_reading_raises(self) -> None:
         with pytest.raises(ValueError, match="読み取れた"):
             self.series([50.0, 50.0], [0.1, 0.1])

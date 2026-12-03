@@ -170,8 +170,8 @@ def clean_series(
 ) -> HpSeries:
     """読み取り値から外れ値を除き、HP%が変わった時点だけの時系列にする。
 
-    採用する条件：信頼度が十分・次のフレームと同じ値・バーの値を超えず、遅れの上限より離れない・
-    直前の採用値以下。
+    採用する条件：信頼度が十分・次のフレームと同じ値・バーが見えている・バーの値を超えず、
+    遅れの上限より離れない・直前の採用値以下。
     エフェクトや文字の重なりで読めないフレームは捨て、前後の値でつなぐ。
     """
     points: list[HpPoint] = []
@@ -184,6 +184,8 @@ def clean_series(
         if (
             confidence[i] < MIN_CONFIDENCE
             or not stable
+            # バーが見えないと下の検算ができないため、その間の読み取りは使わない
+            or np.isnan(bar_percent[i])
             or value > bar_percent[i] + BAR_LAG_TOLERANCE
             or value < bar_percent[i] - BAR_LAG_MAX
             or value > last + 1e-6
