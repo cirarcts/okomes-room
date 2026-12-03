@@ -7,6 +7,11 @@ dist/
 # 依存パッケージ
 node_modules/
 
+# Python（scripts/ 配下の解析ツール）
+.venv/
+__pycache__/
+.pytest_cache/
+
 # ログ
 npm-debug.log*
 

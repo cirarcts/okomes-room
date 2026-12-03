@@ -1,0 +1,128 @@
+import numpy as np
+import pytest
+
+from ff14_dps_analyzer import hp_reader as hr
+
+WIDTH = hr.BAR_X1 - hr.BAR_X0
+FILLED = (240, 168, 168)
+EMPTY = (75, 26, 26)
+BACKGROUND = (40, 40, 40)
+
+
+def make_bar(fractions: list[float | None]) -> np.ndarray:
+    """残量の割合からバーの画像を作る。None はバーが表示されていないフレーム。"""
+    bar = np.empty((len(fractions), 2, WIDTH, 3), dtype=np.uint8)
+    for i, f in enumerate(fractions):
+        if f is None:
+            bar[i] = BACKGROUND
+            continue
+        filled = round(f * WIDTH)
+        bar[i, :, :filled] = FILLED
+        bar[i, :, filled:] = EMPTY
+    return bar
+
+
+def random_templates(seed: int = 0) -> np.ndarray:
+    rng = np.random.default_rng(seed)
+    return rng.uniform(0, 255, size=(10, hr.TEXT_Y1 - hr.TEXT_Y0, hr.GLYPH_WIDTH))
+
+
+def make_text(digits: list[tuple[int, int]], templates: np.ndarray) -> np.ndarray:
+    """(左端のオフセット, 数字) の並びからHP%の文字画像を作る。"""
+    text = np.zeros((hr.TEXT_Y1 - hr.TEXT_Y0, hr.TEXT_X1 - hr.TEXT_X0))
+    for offset, digit in digits:
+        text[:, offset : offset + hr.GLYPH_WIDTH] = templates[digit]
+    return text
+
+
+class TestBarFraction:
+    def test_reads_fill_ratio(self) -> None:
+        result = hr.bar_fraction(make_bar([1.0, 0.5, 0.0]))
+        np.testing.assert_allclose(result, [1.0, 0.5, 0.0], atol=1 / WIDTH)
+
+    def test_hidden_bar_is_nan(self) -> None:
+        assert np.isnan(hr.bar_fraction(make_bar([None]))[0])
+
+
+class TestDetectFight:
+    def test_start_and_reset(self) -> None:
+        fraction = np.array([np.nan, 1.0, 1.0, 0.98, 0.5, 0.01, 1.0, 0.99])
+        assert hr.detect_fight(fraction) == (3, 6)
+
+    def test_boundary_at_full_threshold(self) -> None:
+        # しきい値ちょうどは満タン、わずかに下回ったら開始
+        fraction = np.array([hr.FULL_FRACTION, hr.FULL_FRACTION - 1e-3, 1.0])
+        assert hr.detect_fight(fraction) == (1, 2)
+
+    def test_no_damage_raises(self) -> None:
+        with pytest.raises(ValueError, match="HPが減った"):
+            hr.detect_fight(np.array([1.0, np.nan, 1.0]))
+
+    def test_no_reset_raises(self) -> None:
+        with pytest.raises(ValueError, match="リセット"):
+            hr.detect_fight(np.array([1.0, 0.5, 0.2]))
+
+
+class TestReadPercent:
+    def test_reads_wide_and_narrow_formats(self) -> None:
+        t = random_templates()
+        o = hr.WIDE_DIGIT_OFFSETS
+        texts = np.stack(
+            [
+                make_text([(o[0], 6), (o[1], 0), (o[2], 2)], t),  # 60.2%
+                make_text([(o[0], 0), (o[1], 1), (o[2], 8)], t),  # 01.8%
+                make_text([(0, 0), (hr.NARROW_DECIMAL_OFFSETS[1], 3)], t),  # 0.3%
+            ]
+        )
+        value, confidence = hr.read_percent(texts, t)
+        np.testing.assert_allclose(value, [60.2, 1.8, 0.3])
+        assert (confidence > 0.99).all()
+
+    def test_build_templates_requires_every_digit(self) -> None:
+        text = np.zeros((3, hr.TEXT_Y1 - hr.TEXT_Y0, hr.TEXT_X1 - hr.TEXT_X0))
+        with pytest.raises(ValueError, match="見本"):
+            hr.build_templates(text, np.array([0.55, 0.45, 0.35]))
+
+
+class TestCleanSeries:
+    def series(self, percent: list[float], confidence: list[float] | None = None) -> hr.HpSeries:
+        n = len(percent)
+        return hr.clean_series(
+            times=np.arange(n, dtype=float),
+            percent=np.array(percent),
+            confidence=np.array(confidence or [0.9] * n),
+            fraction=np.full(n, 1.0),
+            start=0,
+            reset=n,
+        )
+
+    def test_records_only_changes(self) -> None:
+        s = self.series([98.0, 98.0, 98.0, 97.5, 97.5, 97.5])
+        assert [(p.time, p.percent) for p in s.points] == [(0, 98.0), (3, 97.5)]
+
+    def test_rejects_single_frame_and_increase(self) -> None:
+        # 1フレームだけの誤読（12.0）と、増加（99.0）を除く
+        s = self.series([98.0, 98.0, 12.0, 99.0, 99.0, 97.0, 97.0])
+        assert [p.percent for p in s.points] == [98.0, 97.0]
+        # 誤読の直前（次と値が違う）、12.0、99.0 x2、最後のフレーム（次と比べられない）
+        assert s.rejected_frames == 5
+
+    def test_rejects_low_confidence(self) -> None:
+        s = self.series([98.0, 98.0, 50.0, 50.0, 50.0], [0.9, 0.9, 0.1, 0.1, 0.1])
+        assert [p.percent for p in s.points] == [98.0]
+
+    def test_rejects_value_above_bar(self) -> None:
+        n = 4
+        s = hr.clean_series(
+            times=np.arange(n, dtype=float),
+            percent=np.array([90.0, 90.0, 50.0, 50.0]),
+            confidence=np.full(n, 0.9),
+            fraction=np.array([0.95, 0.95, 0.4, 0.4]),  # 50%はバー（40%）を超える
+            start=0,
+            reset=n,
+        )
+        assert [p.percent for p in s.points] == [90.0]
+
+    def test_no_reading_raises(self) -> None:
+        with pytest.raises(ValueError, match="読み取れた"):
+            self.series([50.0, 50.0], [0.1, 0.1])

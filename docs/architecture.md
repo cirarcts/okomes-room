@@ -11,18 +11,19 @@
 
 ## 技術選定
 
-| 項目                 | 採用                          | 補足                                                               |
-| -------------------- | ----------------------------- | ------------------------------------------------------------------ |
-| サイト基盤           | Astro 7                       | `output: 'static'`                                                 |
-| インタラクティブUI   | React 19                      | 状態管理・ユーザー操作が必要な箇所に限定（Astroのアイランド）      |
-| 言語                 | TypeScript 6（strict）        | 下記「バージョンに関する注意」を参照                               |
-| スタイル             | Tailwind CSS 4 + 独自CSS      | Viteプラグイン方式。トークンは `src/styles/global.css` の `@theme` |
-| データ検証           | Zod                           | Astro同梱の `astro/zod` を使う（別途インストールしない）           |
-| Lint / 整形          | ESLint 10 / Prettier 3        | Astro・React Hooks・アクセシビリティ（jsx-a11y）の規則を有効化     |
-| 単体テスト           | Vitest 5                      | `src/**/*.test.{ts,tsx}`                                           |
-| Node.js              | 26（LTS）                     | `.tool-versions` で固定。ローカルは mise、CIは setup-node が参照   |
-| パッケージマネージャ | npm                           | `package-lock.json` に従う                                         |
-| CI / 公開            | GitHub Actions / GitHub Pages | [deployment.md](deployment.md)                                     |
+| 項目                 | 採用                          | 補足                                                                                    |
+| -------------------- | ----------------------------- | --------------------------------------------------------------------------------------- |
+| サイト基盤           | Astro 7                       | `output: 'static'`                                                                      |
+| インタラクティブUI   | React 19                      | 状態管理・ユーザー操作が必要な箇所に限定（Astroのアイランド）                           |
+| 言語                 | TypeScript 6（strict）        | 下記「バージョンに関する注意」を参照                                                    |
+| スタイル             | Tailwind CSS 4 + 独自CSS      | Viteプラグイン方式。トークンは `src/styles/global.css` の `@theme`                      |
+| データ検証           | Zod                           | Astro同梱の `astro/zod` を使う（別途インストールしない）                                |
+| Lint / 整形          | ESLint 10 / Prettier 3        | Astro・React Hooks・アクセシビリティ（jsx-a11y）の規則を有効化                          |
+| 単体テスト           | Vitest 5                      | `src/**/*.test.{ts,tsx}`                                                                |
+| Node.js              | 26（LTS）                     | `.tool-versions` で固定。ローカルは mise、CIは setup-node が参照                        |
+| パッケージマネージャ | npm                           | `package-lock.json` に従う                                                              |
+| CI / 公開            | GitHub Actions / GitHub Pages | [deployment.md](deployment.md)                                                          |
+| ローカル解析         | Python 3.13 + uv              | `scripts/` 配下。閲覧者に届かない前処理（[ff14-dps-analyzer.md](ff14-dps-analyzer.md)） |
 
 ### まだ導入していないもの
 
@@ -34,7 +35,6 @@
 | Apache ECharts        | グラフを使う最初の展示物（FF14 / GT7 など）の実装時 |
 | React Testing Library | 操作テストが必要なReactコンポーネントができたとき   |
 | Playwright            | 主要な画面操作のE2Eテストが必要になったとき         |
-| ローカルPython        | 重いデータ解析を前処理として分離するとき            |
 
 ### バージョンに関する注意
 
@@ -56,6 +56,7 @@
 │   ├── lib/              UIに依存しない共通ロジック（パス操作、ナビゲーション定義）とそのテスト
 │   ├── pages/            ルーティング対象のページ（ファイル名は kebab-case）
 │   └── styles/           共通CSS・デザイントークン（global.css）
+├── scripts/              ローカルで実行する解析ツール（サイトのビルドには含まれない）
 ├── astro.config.mjs
 ├── eslint.config.mjs
 ├── tsconfig.json
@@ -68,7 +69,6 @@
 | -------------------- | ------------------------------------------------------------------ |
 | `src/content/`       | コンテンツデータ（Astro Content Collections）。スキーマはZodで定義 |
 | `src/exhibits/<名>/` | 展示物ごとの専用コンポーネント・スタイル・データ変換ロジック       |
-| `scripts/`           | ビルド前のデータ集計・間引きなどのローカルスクリプト               |
 
 ## 実装上の約束事
 

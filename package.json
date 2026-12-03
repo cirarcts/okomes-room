@@ -19,7 +19,9 @@
     "format:check": "prettier --check .",
     "test": "vitest run --passWithNoTests",
     "test:watch": "vitest",
-    "verify": "npm run format:check && npm run lint && npm run check && npm run test && npm run build"
+    "verify": "npm run format:check && npm run lint && npm run check && npm run test && npm run build",
+    "ff14:analyze": "uv run --project scripts/ff14-dps-analyzer ff14-dps-analyze",
+    "ff14:test": "uv run --project scripts/ff14-dps-analyzer pytest scripts/ff14-dps-analyzer"
   },
   "dependencies": {
     "@astrojs/react": "^7.1.8",
