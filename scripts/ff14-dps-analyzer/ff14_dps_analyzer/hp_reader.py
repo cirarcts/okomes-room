@@ -41,6 +41,8 @@ MIN_CONFIDENCE = 0.6
 # バーは減少アニメーションで%表示より遅れるため、%表示がバーを超えることはない。
 # バー1px（約0.29%）ぶんの余裕を持たせる。
 BAR_LAG_TOLERANCE = 0.35
+# バーの遅れの上限。サンプルでは最大2.3%だった。これより%表示が低ければ、桁の読み落としとみなす。
+BAR_LAG_MAX = 5.0
 
 
 @dataclass(frozen=True)
@@ -74,12 +76,17 @@ def bar_fraction(bar: NDArray[np.uint8]) -> NDArray[np.float64]:
 
 
 def detect_fight(fraction: NDArray[np.float64]) -> tuple[int, int]:
-    """戦闘の開始（HPが100%を下回った最初のフレーム）と、リセット（100%に戻ったフレーム）を返す。"""
-    full = ~(fraction < FULL_FRACTION)  # NaN（バー非表示）は満タン扱い
-    damaged = np.flatnonzero(~full)
+    """戦闘の開始（HPが100%を下回った最初のフレーム）と、リセット（100%に戻ったフレーム）を返す。
+
+    バーが見えないフレーム（NaN）は、減っているとも満タンとも判定しない。
+    エフェクトなどでバーが一瞬隠れても、リセットと誤認しないため。
+    """
+    observed = ~np.isnan(fraction)
+    damaged = np.flatnonzero(observed & (fraction < FULL_FRACTION))
     if damaged.size == 0:
         raise ValueError("HPが減った区間が見つかりません")
     start = int(damaged[0])
+    full = observed & (fraction >= FULL_FRACTION)
     after = np.flatnonzero(full[start:])
     if after.size == 0:
         raise ValueError("HPのリセット（100%への復帰）が見つかりません")
@@ -140,7 +147,11 @@ def read_percent(
     columns = np.arange(text.shape[0])
     dec_digit = np.stack([d for d, _ in decimals])[best, columns]
     narrow_value = ones + dec_digit / 10
-    narrow_conf = np.minimum(ones_conf, dec_conf[best, columns])
+    # 「D.D%」は1%未満でだけ表示される（先頭は必ず0）。
+    # それ以外を候補にすると、2桁形式の一部が隠れたときに 60.x を 6.x と誤読しうる。
+    narrow_conf = np.where(
+        ones == 0, np.minimum(ones_conf, dec_conf[best, columns]), -np.inf
+    )
 
     use_wide = wide_conf >= narrow_conf
     return (
@@ -159,7 +170,8 @@ def clean_series(
 ) -> HpSeries:
     """読み取り値から外れ値を除き、HP%が変わった時点だけの時系列にする。
 
-    採用する条件：信頼度が十分・次のフレームと同じ値・バーの値を超えない・直前の採用値以下。
+    採用する条件：信頼度が十分・次のフレームと同じ値・バーの値を超えず、遅れの上限より離れない・
+    直前の採用値以下。
     エフェクトや文字の重なりで読めないフレームは捨て、前後の値でつなぐ。
     """
     points: list[HpPoint] = []
@@ -173,6 +185,7 @@ def clean_series(
             confidence[i] < MIN_CONFIDENCE
             or not stable
             or value > bar_percent[i] + BAR_LAG_TOLERANCE
+            or value < bar_percent[i] - BAR_LAG_MAX
             or value > last + 1e-6
         ):
             rejected += 1

@@ -54,6 +54,11 @@ class TestDetectFight:
         fraction = np.array([hr.FULL_FRACTION, hr.FULL_FRACTION - 1e-3, 1.0])
         assert hr.detect_fight(fraction) == (1, 2)
 
+    def test_hidden_bar_mid_fight_is_not_reset(self) -> None:
+        # 戦闘中にバーが一瞬見えなくなっても、リセットとはみなさない
+        fraction = np.array([1.0, 0.9, np.nan, np.nan, 0.8, 1.0])
+        assert hr.detect_fight(fraction) == (1, 5)
+
     def test_no_damage_raises(self) -> None:
         with pytest.raises(ValueError, match="HPが減った"):
             hr.detect_fight(np.array([1.0, np.nan, 1.0]))
@@ -77,6 +82,13 @@ class TestReadPercent:
         value, confidence = hr.read_percent(texts, t)
         np.testing.assert_allclose(value, [60.2, 1.8, 0.3])
         assert (confidence > 0.99).all()
+
+    def test_narrow_format_requires_leading_zero(self) -> None:
+        # 2桁形式の後半が隠れて「6」と小数だけが見えても、6.x とは読まない
+        t = random_templates()
+        text = make_text([(0, 6), (hr.NARROW_DECIMAL_OFFSETS[1], 2)], t)[None]
+        value, _ = hr.read_percent(text, t)
+        assert value[0] >= 60
 
     def test_build_templates_requires_every_digit(self) -> None:
         text = np.zeros((3, hr.TEXT_Y1 - hr.TEXT_Y0, hr.TEXT_X1 - hr.TEXT_X0))
@@ -122,6 +134,18 @@ class TestCleanSeries:
             reset=n,
         )
         assert [p.percent for p in s.points] == [90.0]
+
+    def test_rejects_value_far_below_bar(self) -> None:
+        n = 4
+        s = hr.clean_series(
+            times=np.arange(n, dtype=float),
+            percent=np.array([60.2, 60.2, 6.2, 6.2]),
+            confidence=np.full(n, 0.9),
+            fraction=np.array([0.61, 0.61, 0.61, 0.61]),  # 6.2%はバー（61%）から離れすぎ
+            start=0,
+            reset=n,
+        )
+        assert [p.percent for p in s.points] == [60.2]
 
     def test_no_reading_raises(self) -> None:
         with pytest.raises(ValueError, match="読み取れた"):
