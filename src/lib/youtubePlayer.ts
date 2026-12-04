@@ -31,6 +31,8 @@ export interface YouTubePlayer {
   playVideo(): void;
   /** 再生位置（秒）。 */
   getCurrentTime(): number;
+  /** 再生位置を移動する。`allowSeekAhead` は読み込み済みの範囲外への移動を許すか（公式の定義）。 */
+  seekTo(seconds: number, allowSeekAhead: boolean): void;
   destroy(): void;
 }
 

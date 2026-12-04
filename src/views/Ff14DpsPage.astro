@@ -1,7 +1,7 @@
 ---
 import { getCollection, getEntry } from 'astro:content';
 
-import HpChart from '../components/ff14-dps/HpChart';
+import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
 import { getPageLocale, localizedPath } from '../lib/locale';
@@ -34,6 +34,21 @@ const copy = {
     yAxis: 'HP%',
     chartDescription:
       '木人のHP%の推移を、ジョブごとに重ねた折れ線グラフ。数値はジョブ比較の表を参照してください。',
+    videoTitle: '録画とHPの推移',
+    videoNote:
+      '録画を再生すると、計測区間のバーとグラフの縦線が再生位置に合わせて動きます。録画には計測の前後も含まれます。',
+    videoSelect: '録画を選ぶ',
+    videoPlay: '録画を再生',
+    videoError: 'この録画を再生できませんでした。',
+    phaseBefore: '計測前',
+    phaseMeasuring: '計測中',
+    phaseAfter: '計測終了',
+    seekHint: 'グラフを押すと、その時点へ録画を移動します。',
+    timelineCaption: '録画全体のうち、色の付いた範囲が計測区間（開始からリセットまで）です。',
+    jumpStart: '計測開始',
+    jumpLastHit: 'HPが最後に減った時点',
+    jumpReset: 'リセット',
+    videoCredit: '録画はYouTubeで限定公開しています。',
     records: 'すべての記録',
     recordsCaption: '記録の一覧（新しい順）',
     date: '測定日',
@@ -69,6 +84,22 @@ const copy = {
     yAxis: 'HP%',
     chartDescription:
       "Line chart of the dummy's HP% over time for each job. See the job comparison table for the values.",
+    videoTitle: 'Recording and HP over time',
+    videoNote:
+      'While a recording plays, the measurement bar and the line on the chart follow the playback position. Recordings also include time before and after the measurement.',
+    videoSelect: 'Recording',
+    videoPlay: 'Play recording',
+    videoError: 'This recording could not be played.',
+    phaseBefore: 'Before measurement',
+    phaseMeasuring: 'Measuring',
+    phaseAfter: 'Measurement ended',
+    seekHint: 'Click the chart to move the recording to that moment.',
+    timelineCaption:
+      'The highlighted part of the recording is the measured time, from the start until the reset.',
+    jumpStart: 'Start',
+    jumpLastHit: 'Last HP drop',
+    jumpReset: 'Reset',
+    videoCredit: 'Recordings are unlisted videos on YouTube.',
     records: 'All records',
     recordsCaption: 'Every record, newest first',
     date: 'Date',
@@ -133,6 +164,38 @@ const chartSeries = (comparison?.results ?? []).map(({ best }) => {
     points: toHpSeries(record.analysis),
   };
 });
+
+// 録画（YouTube）がある記録。比較に使った記録を先に、計測時間の短い順に並べる。
+const bestIds = new Set((comparison?.results ?? []).map(({ best }) => best.id));
+const videos: TakeVideo[] = records
+  .filter((record) => record.data.youtube && record.take.status !== 'invalid')
+  .sort(
+    (a, b) =>
+      Number(bestIds.has(b.take.id)) - Number(bestIds.has(a.take.id)) ||
+      a.take.durationSec - b.take.durationSec,
+  )
+  .flatMap(({ take, data, analysis }) =>
+    data.youtube
+      ? [
+          {
+            id: take.id,
+            label:
+              locale === 'ja'
+                ? `${jobName(take.job)} ${formatDuration(take.durationSec)}（${dateFormat.format(take.recordedOn)}）`
+                : `${jobName(take.job)} ${formatDuration(take.durationSec)} (${dateFormat.format(take.recordedOn)})`,
+            youtubeId: data.youtube.id,
+            timeline: {
+              durationSec: analysis.source.durationSec,
+              startSec: analysis.events.startSec,
+              lastHpChangeSec: analysis.events.lastHpChangeSec,
+              resetSec: analysis.events.resetSec,
+              offsetSec: data.youtube.offsetSec,
+            },
+            points: toHpSeries(analysis),
+          },
+        ]
+      : [],
+  );
 
 const title = 'FINAL FANTASY XIV DPS Analyzer';
 ---
@@ -246,21 +309,41 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
     {chartSeries.length > 0 && (
       <section class="grid gap-4" aria-labelledby="ff14-hp">
         <h2 id="ff14-hp" class="text-xl font-semibold sm:text-2xl">
-          {copy.hpTitle}
+          {videos.length > 0 ? copy.videoTitle : copy.hpTitle}
         </h2>
         <p class="text-muted text-sm">{copy.hpNote}</p>
+        {videos.length > 0 && <p class="text-muted text-sm">{copy.videoNote}</p>}
         <div class="bg-surface border-muted/25 rounded-lg border p-4 sm:p-6">
-          <HpChart
+          <HpExplorer
             client:visible
             series={chartSeries}
+            videos={videos}
             labels={{
-              toggle: copy.toggle,
-              xAxis: copy.xAxis,
-              yAxis: copy.yAxis,
-              description: copy.chartDescription,
+              chart: {
+                toggle: copy.toggle,
+                xAxis: copy.xAxis,
+                yAxis: copy.yAxis,
+                description: copy.chartDescription,
+              },
+              video: {
+                select: copy.videoSelect,
+                play: copy.videoPlay,
+                error: copy.videoError,
+                before: copy.phaseBefore,
+                measuring: copy.phaseMeasuring,
+                after: copy.phaseAfter,
+                seekHint: copy.seekHint,
+              },
+              timeline: {
+                caption: copy.timelineCaption,
+                jumpStart: copy.jumpStart,
+                jumpLastHit: copy.jumpLastHit,
+                jumpReset: copy.jumpReset,
+              },
             }}
           />
         </div>
+        {videos.length > 0 && <p class="text-muted text-xs">{copy.videoCredit}</p>}
       </section>
     )}
 

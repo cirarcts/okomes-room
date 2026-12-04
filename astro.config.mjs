@@ -15,7 +15,7 @@ export default defineConfig({
   vite: {
     plugins: [tailwindcss()],
     build: {
-      // FF14 DPS Analyzer のグラフ（Apache ECharts、必要な部品のみ）が約540KB（gzip後 約180KB）になるため、
+      // FF14 DPS Analyzer のグラフ（Apache ECharts、必要な部品のみ）が約570KB（gzip後 約190KB）になるため、
       // 警告の基準をそれより少し上に置く。これを超える場合は分割や代替を検討する。
       chunkSizeWarningLimit: 600,
     },

@@ -2,9 +2,11 @@ import { LineChart, type LineSeriesOption } from 'echarts/charts';
 import {
   DataZoomComponent,
   GridComponent,
+  MarkLineComponent,
   TooltipComponent,
   type DataZoomComponentOption,
   type GridComponentOption,
+  type MarkLineComponentOption,
   type TooltipComponentOption,
 } from 'echarts/components';
 import { init, use as registerEcharts, type ComposeOption, type ECharts } from 'echarts/core';
@@ -14,11 +16,25 @@ import { useEffect, useRef, useState } from 'react';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 
 // 使う部品だけを読み込み、JavaScriptの量を抑える
-registerEcharts([LineChart, GridComponent, TooltipComponent, DataZoomComponent, SVGRenderer]);
+registerEcharts([
+  LineChart,
+  GridComponent,
+  TooltipComponent,
+  DataZoomComponent,
+  MarkLineComponent,
+  SVGRenderer,
+]);
 
 type ChartOption = ComposeOption<
-  LineSeriesOption | GridComponentOption | TooltipComponentOption | DataZoomComponentOption
+  | LineSeriesOption
+  | GridComponentOption
+  | TooltipComponentOption
+  | DataZoomComponentOption
+  | MarkLineComponentOption
 >;
+
+/** 再生位置を示す縦線を持たせる、データのない系列のid */
+const CURSOR_SERIES_ID = '__cursor';
 
 export interface HpChartSeries {
   id: string;
@@ -38,6 +54,10 @@ interface Props {
     /** グラフ全体の説明（スクリーンリーダー向け） */
     description: string;
   };
+  /** 再生位置（計測開始からの経過秒）。縦線で示す。null なら表示しない。 */
+  cursor?: number | null;
+  /** グラフを押したときに、その経過秒を受け取る（録画の再生位置の移動に使う） */
+  onSeek?: (elapsedSec: number) => void;
 }
 
 /** 系列の色。global.css の --color-chart-* を順に使う。 */
@@ -57,10 +77,16 @@ function formatElapsed(seconds: number): string {
 }
 
 /** 木人のHP推移を重ねて表示する。系列はチェックボックスで表示を切り替える。 */
-export default function HpChart({ series, labels }: Props) {
+export default function HpChart({ series, labels, cursor = null, onSeek }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
-  const [visible, setVisible] = useState(() => new Set(series.map((s) => s.id)));
+  // 非表示にした系列。後から加わった系列（録画を選んだテイクなど）は表示する。
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const onSeekRef = useRef(onSeek);
+  useEffect(() => {
+    onSeekRef.current = onSeek;
+  }, [onSeek]);
+  const visible = (id: string) => !hidden.has(id);
 
   // グラフの生成と破棄。大きさは親の幅に合わせて変える。
   useEffect(() => {
@@ -70,6 +96,13 @@ export default function HpChart({ series, labels }: Props) {
     chartRef.current = chart;
     const observer = new ResizeObserver(() => chart.resize());
     observer.observe(container);
+    // グラフの描画範囲を押したら、その経過秒へ録画を移動する
+    chart.getZr().on('click', (event) => {
+      const point = [event.offsetX, event.offsetY];
+      if (!onSeekRef.current || !chart.containPixel({ gridIndex: 0 }, point)) return;
+      const [elapsed] = chart.convertFromPixel({ gridIndex: 0 }, point) as number[];
+      if (Number.isFinite(elapsed)) onSeekRef.current(Math.max(0, elapsed));
+    });
     return () => {
       observer.disconnect();
       chart.dispose();
@@ -122,7 +155,7 @@ export default function HpChart({ series, labels }: Props) {
           const { axisValue } = (first ?? {}) as { axisValue?: unknown };
           const elapsed = Number(axisValue ?? 0);
           const rows = series.flatMap((s, index) => {
-            const hp = visible.has(s.id) ? hpAt(s.points, elapsed) : null;
+            const hp = visible(s.id) ? hpAt(s.points, elapsed) : null;
             if (hp === null) return [];
             const color = escapeHtml(cssColor(COLOR_TOKENS[index % COLOR_TOKENS.length]));
             return [
@@ -157,23 +190,54 @@ export default function HpChart({ series, labels }: Props) {
           selectedDataBackground: { lineStyle: { color: fg }, areaStyle: { opacity: 0 } },
         },
       ],
-      series: series.map((s, index) => ({
-        id: s.id,
-        name: s.label,
-        type: 'line',
-        // 値はその時刻から次の変化まで続く
-        step: 'end',
-        showSymbol: false,
-        data: visible.has(s.id) ? s.points : [],
-        lineStyle: { width: 2 },
-        color: cssColor(COLOR_TOKENS[index % COLOR_TOKENS.length]),
-      })),
+      series: [
+        ...series.map((s, index): LineSeriesOption => ({
+          id: s.id,
+          name: s.label,
+          type: 'line',
+          // 値はその時刻から次の変化まで続く
+          step: 'end',
+          showSymbol: false,
+          data: visible(s.id) ? s.points : [],
+          lineStyle: { width: 2 },
+          color: cssColor(COLOR_TOKENS[index % COLOR_TOKENS.length]),
+        })),
+        {
+          id: CURSOR_SERIES_ID,
+          type: 'line',
+          data: [],
+          silent: true,
+          markLine: {
+            symbol: 'none',
+            silent: true,
+            animation: false,
+            label: { show: false },
+            lineStyle: { color: fg, type: 'solid', width: 1 },
+            data: [],
+          },
+        },
+      ],
     };
-    chart.setOption(option, { notMerge: false });
-  }, [series, labels, visible]);
+    // 系列の増減を反映するため、系列は置き換える
+    chart.setOption(option, { replaceMerge: ['series'] });
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- visible は hidden から決まる
+  }, [series, labels, hidden]);
+
+  // 再生位置の縦線。再生中は頻繁に変わるため、縦線だけを更新する。
+  // 系列を置き換えた直後にも引き直すよう、hidden と series も依存に入れる。
+  useEffect(() => {
+    chartRef.current?.setOption({
+      series: [
+        {
+          id: CURSOR_SERIES_ID,
+          markLine: { data: cursor === null ? [] : [{ xAxis: Math.max(0, cursor) }] },
+        },
+      ],
+    });
+  }, [cursor, series, hidden]);
 
   function toggle(id: string) {
-    setVisible((current) => {
+    setHidden((current) => {
       const next = new Set(current);
       if (next.has(id)) next.delete(id);
       else next.add(id);
@@ -193,7 +257,7 @@ export default function HpChart({ series, labels }: Props) {
             <input
               type="checkbox"
               className="size-4 accent-accent"
-              checked={visible.has(s.id)}
+              checked={visible(s.id)}
               onChange={() => toggle(s.id)}
             />
             <span
@@ -209,7 +273,7 @@ export default function HpChart({ series, labels }: Props) {
         ref={containerRef}
         role="img"
         aria-label={labels.description}
-        className="h-72 w-full sm:h-96"
+        className={`h-72 w-full sm:h-96 ${onSeek ? 'cursor-pointer' : ''}`}
       />
     </div>
   );
