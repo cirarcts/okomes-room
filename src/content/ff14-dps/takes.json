@@ -1,0 +1,38 @@
+[
+  {
+    "id": "20261117-192120",
+    "job": "BLM",
+    "category": "pure",
+    "status": "trial",
+    "recordedOn": "2026-11-17",
+    "note": "解析ツールの検証用に録画した試験記録。装備などの測定条件は統一していない。",
+    "noteEn": "Trial take recorded to test the analyzer. Gear and other conditions were not standardized."
+  },
+  {
+    "id": "20261121-004749",
+    "job": "VPR",
+    "category": "pure",
+    "status": "trial",
+    "recordedOn": "2026-11-21",
+    "note": "解析ツールの検証用に録画した試験記録。装備などの測定条件は統一していない。",
+    "noteEn": "Trial take recorded to test the analyzer. Gear and other conditions were not standardized."
+  },
+  {
+    "id": "20261205-042418",
+    "job": "VPR",
+    "category": "pure",
+    "status": "trial",
+    "recordedOn": "2026-12-05",
+    "note": "終了時刻の検証用に、バトルログを表示して4Kで録画した試験記録。",
+    "noteEn": "Trial take recorded in 4K with the battle log shown, to check how the dummy resets."
+  },
+  {
+    "id": "20261205-043712",
+    "job": "BLM",
+    "category": "pure",
+    "status": "trial",
+    "recordedOn": "2026-12-05",
+    "note": "終了時刻の検証用に、バトルログを表示して4Kで録画した試験記録。",
+    "noteEn": "Trial take recorded in 4K with the battle log shown, to check how the dummy resets."
+  }
+]

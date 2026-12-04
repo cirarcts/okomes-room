@@ -3,6 +3,7 @@ import { file, glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 import videoChannelsJson from './content/video-shelf/channels.json';
+import { DPS_CATEGORIES, FF14_JOB_CODES, TAKE_STATUSES } from './lib/ff14Dps';
 import { EFFECT_CATEGORIES } from './lib/kemperEffectCategories';
 import { CHANNEL_ID_PATTERN, VIDEO_ID_PATTERN, VIDEO_KINDS } from './lib/videoShelf';
 import { TIMESTAMP_PATTERN } from './lib/videoPlaylist';
@@ -244,6 +245,59 @@ const videoPlaylists = defineCollection({
   }),
 });
 
+// FF14 DPS Analyzer：解析ツールの出力（scripts/ff14-dps-analyzer）。ファイル名がテイクのid。
+// ツールの出力をそのまま置き、手で編集しない。表示に使わない項目は検証しない。
+const ff14Seconds = z.number().nonnegative();
+const ff14Analyses = defineCollection({
+  loader: glob({
+    pattern: '*.json',
+    base: './src/content/ff14-dps/analyses',
+    generateId: ({ entry }) => {
+      const slug = entry.slice(0, -'.json'.length);
+      if (!SLUG_PATTERN.test(slug)) {
+        throw new Error(`解析結果のファイル名は英小文字・数字・ハイフンにしてください: ${entry}`);
+      }
+      return slug;
+    },
+  }),
+  schema: z
+    .object({
+      schemaVersion: z.literal(1),
+      events: z.object({
+        startSec: ff14Seconds,
+        lastHpChangeSec: ff14Seconds,
+        resetSec: ff14Seconds,
+      }),
+      durations: z.object({ toResetSec: z.number().positive(), toLastHpChangeSec: ff14Seconds }),
+      finalHpPercent: z.number().min(0).max(100),
+      hpPercent: z.array(z.tuple([ff14Seconds, z.number().min(0).max(100)])).min(1),
+    })
+    .refine(
+      ({ events }) =>
+        events.startSec <= events.lastHpChangeSec && events.lastHpChangeSec <= events.resetSec,
+      '開始・最後のHP変化・リセットの時刻は、この順に並んでいる必要があります。',
+    ),
+});
+
+// FF14 DPS Analyzer：手で書く測定記録。`id` は analyses/ の解析結果のファイル名。
+const ff14Takes = defineCollection({
+  loader: file('./src/content/ff14-dps/takes.json'),
+  schema: z.object({
+    id: z.string().regex(SLUG_PATTERN),
+    job: z.enum(FF14_JOB_CODES),
+    category: z.enum(DPS_CATEGORIES),
+    status: z.enum(TAKE_STATUSES),
+    recordedOn: z.coerce.date(),
+    patch: z
+      .string()
+      .regex(/^\d+\.\d+[a-z]?$/, 'パッチは 7.4 のように記入してください。')
+      .optional(),
+    itemLevel: z.number().int().positive().optional(),
+    note: z.string().min(1).optional(),
+    noteEn: z.string().min(1).optional(),
+  }),
+});
+
 export const collections = {
   kemperRigs,
   videoCategories,
@@ -252,4 +306,6 @@ export const collections = {
   videoPlaylists,
   videoPresets,
   channelUploads,
+  ff14Analyses,
+  ff14Takes,
 };
