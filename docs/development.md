@@ -8,6 +8,7 @@
 | ------- | ------------------------------------------ |
 | Node.js | [.tool-versions](../.tool-versions) で固定 |
 | npm     | Node.js 同梱のもの                         |
+| uv      | Python解析スクリプトを使う場合のみ         |
 
 ### Node.js の導入（mise）
 
@@ -61,6 +62,9 @@ YOUTUBE_API_KEY=取得したAPIキー
 | `npm run test:watch`   | 単体テスト（監視モード）                                         |
 | `npm run verify`       | 上記の検証をまとめて実行（format → lint → 型 → テスト → ビルド） |
 
+| `npm run ff14:analyze` | FF14の録画を解析（[Python解析スクリプト](#python解析スクリプト)） |
+| `npm run ff14:test` | FF14解析スクリプトの単体テスト（pytest） |
+
 **コミット・PR前に `npm run verify` を通す**こと。CIでも同じ内容を実行します。
 
 サブパス配信（GitHub Pages）での表示崩れを手元で確認したい場合：
@@ -72,6 +76,20 @@ npm run build -- --base /okomes-room
 ```bash
 npm run preview -- --base /okomes-room
 ```
+
+## Python解析スクリプト
+
+重い解析（動画など）は `scripts/` 配下のPythonで行い、結果のJSONだけをサイトで使う。サイトのビルドとCIには含めない（`npm run verify` の対象外）。
+
+- Pythonと依存パッケージは [uv](https://docs.astral.sh/uv/) で管理する（`pyproject.toml` と `uv.lock`）。`brew install uv` で導入でき、Python本体も uv が用意する。
+- 初回の `npm run ff14:analyze` / `npm run ff14:test` で、`scripts/ff14-dps-analyzer/.venv` に環境が作られる。
+- テストは `scripts/<ツール名>/tests/` に置き、pytest で実行する。解析スクリプトを変更したら `npm run ff14:test` を通す。
+
+```bash
+npm run ff14:analyze -- <動画ファイル> -o <出力>.json
+```
+
+詳細は [ff14-dps-analyzer.md](ff14-dps-analyzer.md) を参照。
 
 ## ブランチ運用
 

@@ -42,13 +42,14 @@ npm run verify
 
 ## ドキュメント
 
-| 文書                                         | 内容                                         |
-| -------------------------------------------- | -------------------------------------------- |
-| [docs/idea.md](docs/idea.md)                 | 構想・基本設計仕様（プロジェクトの出発点）   |
-| [docs/architecture.md](docs/architecture.md) | 全体構成、技術選定、ディレクトリと責務       |
-| [docs/design.md](docs/design.md)             | デザインコンセプト、配色、共通UIルール       |
-| [docs/development.md](docs/development.md)   | 開発環境、コマンド、ブランチ運用             |
-| [docs/deployment.md](docs/deployment.md)     | ビルド、CI、GitHub Pages への公開手順        |
-| [docs/security.md](docs/security.md)         | 公開情報・秘密情報・外部コンテンツの取り扱い |
-| [docs/content.md](docs/content.md)           | コンテンツ構造、スキーマ、記録の追加方法     |
-| [docs/video-shelf.md](docs/video-shelf.md)   | 動画の棚の調査結果・設計・開発計画           |
+| 文書                                                   | 内容                                         |
+| ------------------------------------------------------ | -------------------------------------------- |
+| [docs/idea.md](docs/idea.md)                           | 構想・基本設計仕様（プロジェクトの出発点）   |
+| [docs/architecture.md](docs/architecture.md)           | 全体構成、技術選定、ディレクトリと責務       |
+| [docs/design.md](docs/design.md)                       | デザインコンセプト、配色、共通UIルール       |
+| [docs/development.md](docs/development.md)             | 開発環境、コマンド、ブランチ運用             |
+| [docs/deployment.md](docs/deployment.md)               | ビルド、CI、GitHub Pages への公開手順        |
+| [docs/security.md](docs/security.md)                   | 公開情報・秘密情報・外部コンテンツの取り扱い |
+| [docs/content.md](docs/content.md)                     | コンテンツ構造、スキーマ、記録の追加方法     |
+| [docs/video-shelf.md](docs/video-shelf.md)             | 動画の棚の調査結果・設計・開発計画           |
+| [docs/ff14-dps-analyzer.md](docs/ff14-dps-analyzer.md) | FF14 DPS Analyzerの設計・技術検証の結果      |

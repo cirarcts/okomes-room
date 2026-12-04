@@ -1,0 +1,86 @@
+"""木人の録画を解析し、計測時間とHP推移をJSONで出力する。
+
+使い方: uv run python -m ff14_dps_analyzer.analyze <動画> [-o 出力.json]
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sys
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+
+from . import hp_reader
+from .capture import HudFrames, read_hud
+
+SCHEMA_VERSION = 1
+
+
+def _sec(x: float) -> float:
+    return round(x, 3)
+
+
+def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
+    fraction = hp_reader.bar_fraction(frames.bar)
+    start, reset = hp_reader.detect_fight(fraction)
+    templates = hp_reader.build_templates(frames.text, fraction)
+    percent, confidence = hp_reader.read_percent(frames.text, templates)
+    series = hp_reader.clean_series(frames.times, percent, confidence, fraction, start, reset)
+
+    t_start = float(frames.times[start])
+    t_reset = float(frames.times[reset])
+    last = series.points[-1]
+    fight_frames = reset - start
+    return {
+        "schemaVersion": SCHEMA_VERSION,
+        # ローカルのパスは出力しない（docs/security.md）
+        "source": {
+            "file": source_name,
+            "durationSec": _sec(frames.duration),
+            "frameRate": round(frames.frame_rate, 3),
+        },
+        # 時刻はすべて動画の先頭からの秒
+        "events": {
+            "startSec": _sec(t_start),
+            "lastHpChangeSec": _sec(last.time),
+            "resetSec": _sec(t_reset),
+        },
+        "durations": {
+            "toResetSec": _sec(t_reset - t_start),
+            "toLastHpChangeSec": _sec(last.time - t_start),
+        },
+        "finalHpPercent": last.percent,
+        "hpPercent": [[_sec(p.time), p.percent] for p in series.points],
+        "quality": {
+            "fightFrames": fight_frames,
+            "rejectedFrames": series.rejected_frames,
+            "rejectedRatio": round(series.rejected_frames / fight_frames, 4),
+            "medianConfidence": round(float(np.median(confidence[start:reset])), 3),
+        },
+    }
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
+    parser.add_argument("video", type=Path)
+    parser.add_argument("-o", "--output", type=Path, help="出力先（省略時は標準出力）")
+    args = parser.parse_args(argv)
+
+    try:
+        result = analyze(read_hud(args.video), args.video.name)
+    except ValueError as e:
+        print(f"解析できませんでした: {e}", file=sys.stderr)
+        return 1
+    text = json.dumps(result, ensure_ascii=False, indent=2)
+    if args.output:
+        args.output.write_text(text + "\n", encoding="utf-8")
+    else:
+        print(text)
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
