@@ -20,6 +20,44 @@ Rigの表示データは [src/content/kemper-rigs](../src/content/kemper-rigs) �
 
 Gundy - Brown Soundは、Rig Manager 4.3.13 / PROFILER OS 14.2.2の表示と既存のキャプチャで確認した。記録対象はAmplifier、Cabinet、前後4スロットずつのエフェクト、Rig Volume。値は画面上の単位と精度を保持する（例：`24 ms`、`27.0 Hz`、`+90°`、`2.410 s`、`<0.0>`）。Input・Outputの設定、Morphの別状態、ロックやUI Modeなどのエディター操作は公開データに含めていない。名前だけを記録した既存Rigは、取得していない設定を補完せずに表示する。
 
+## FINAL FANTASY XIV DPS Analyzer
+
+木人の計測記録は [src/content/ff14-dps](../src/content/ff14-dps) で管理します。解析ツールの出力と、手で書く測定条件を分けて置きます（[ff14-dps-analyzer.md](ff14-dps-analyzer.md)）。
+
+### 解析結果（`analyses/<id>.json`）
+
+- `npm run ff14:analyze -- <動画> -o src/content/ff14-dps/analyses/<id>.json` の出力をそのまま置きます。手で編集しません。解析し直したときは上書きします。
+- `<id>` は英小文字・数字・ハイフンにします。録画のファイル名の日時を使い、`20261205-042418` のようにします。
+- ビルド時に `schemaVersion`（現在は1）、時刻の順序、HP%の範囲（0〜100）を検証します。
+
+### 測定記録（`takes.json`）
+
+```json
+[
+  {
+    "id": "20261205-042418",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "recordedOn": "2026-12-05",
+    "patch": "7.4",
+    "itemLevel": 710,
+    "note": "メモ（任意）",
+    "noteEn": "Note (optional)"
+  }
+]
+```
+
+- `id` は解析結果のファイル名（拡張子なし）です。解析結果がない記録はビルドが失敗します。
+- `job` はDPSジョブの略称です（`MNK`・`DRG`・`NIN`・`SAM`・`RPR`・`VPR`・`BRD`・`MCH`・`DNC`・`BLM`・`SMN`・`RDM`・`PCT`）。表示名は [src/lib/ff14Dps.ts](../src/lib/ff14Dps.ts) にあります。
+- `category` は測定時点の分類で、`pure`（ピュアDPS）か `synergy`（シナジー持ち）です。パッチで変わりうるため、記録ごとに書きます。
+- `status` は記録の扱いです。`valid`（測定ルールを満たす有効テイク）、`trial`（条件をそろえていない試験記録）、`invalid`（操作ミスなどで除外したテイク）のいずれかです。
+- `recordedOn` は測定日（`YYYY-MM-DD`）です。
+- `patch`（例：`7.4`）と `itemLevel`（各部位でそろえたIL）は任意です。正式な測定では記入します。
+- `note` / `noteEn` は任意のメモで、記録一覧に表示します。
+
+記録の追加・変更後は `npm run verify` を実行します。
+
 ## 動画の棚（Video Shelf）
 
 表示対象のチャンネルと動画は [src/content/video-shelf](../src/content/video-shelf) のJSONで手動管理します。方式を選んだ理由は [video-shelf.md](video-shelf.md) を参照してください。

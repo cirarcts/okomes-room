@@ -18,6 +18,7 @@
 | 言語                 | TypeScript 6（strict）        | 下記「バージョンに関する注意」を参照                                                    |
 | スタイル             | Tailwind CSS 4 + 独自CSS      | Viteプラグイン方式。トークンは `src/styles/global.css` の `@theme`                      |
 | データ検証           | Zod                           | Astro同梱の `astro/zod` を使う（別途インストールしない）                                |
+| グラフ               | Apache ECharts 6              | 必要な部品だけを `echarts/core` に登録して使う（FF14 DPS AnalyzerのHP推移）             |
 | Lint / 整形          | ESLint 10 / Prettier 3        | Astro・React Hooks・アクセシビリティ（jsx-a11y）の規則を有効化                          |
 | 単体テスト           | Vitest 5                      | `src/**/*.test.{ts,tsx}`                                                                |
 | Node.js              | 26（LTS）                     | `.tool-versions` で固定。ローカルは mise、CIは setup-node が参照                        |
@@ -29,12 +30,11 @@
 
 必要になった時点で導入します（将来の可能性だけを理由に先行導入しない）。
 
-| 候補                  | 導入のきっかけ                                      |
-| --------------------- | --------------------------------------------------- |
-| MDX（`@astrojs/mdx`） | 記事内にコンポーネントを埋め込む必要が出たとき      |
-| Apache ECharts        | グラフを使う最初の展示物（FF14 / GT7 など）の実装時 |
-| React Testing Library | 操作テストが必要なReactコンポーネントができたとき   |
-| Playwright            | 主要な画面操作のE2Eテストが必要になったとき         |
+| 候補                  | 導入のきっかけ                                    |
+| --------------------- | ------------------------------------------------- |
+| MDX（`@astrojs/mdx`） | 記事内にコンポーネントを埋め込む必要が出たとき    |
+| React Testing Library | 操作テストが必要なReactコンポーネントができたとき |
+| Playwright            | 主要な画面操作のE2Eテストが必要になったとき       |
 
 ### バージョンに関する注意
 
@@ -96,7 +96,7 @@ GitHub Pages のプロジェクトページは `/<リポジトリ名>/` 配下�
 | 展示室   | `/exhibits/`   |
 | アトリエ | `/atelier/`    |
 
-動画の棚は `/exhibits/video-shelf/`。
+動画の棚は `/exhibits/video-shelf/`、FINAL FANTASY XIV DPS Analyzerは `/exhibits/ff14-dps/`。
 
 表のパスは日本語版。英語版は `/en/` 配下に同じ構造で静的生成する。例えばRig詳細は `/exhibits/kemper/<slug>/` と `/en/exhibits/kemper/<slug>/` で、両言語で同じslugと設定データを使う。末尾スラッシュ付きで統一する。
 
@@ -106,6 +106,7 @@ GitHub Pages のプロジェクトページは `/<リポジトリ名>/` 配下�
 
 - Astroで実現できる静的表示にReactを使わない。
 - `client:*` ディレクティブは操作が必要なコンポーネントに限定する。
+- グラフ（Apache ECharts）は、使う部品（折れ線・軸・ツールチップ・範囲スライダー・SVG描画）だけを登録する。FF14 DPS Analyzerのグラフは約540KB（gzip後 約180KB）あり、表示範囲に入ったときに読み込む（`client:visible`）。数値は表でも読めるようにし、グラフだけに情報を持たせない。
 
 ### パスエイリアス
 

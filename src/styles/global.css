@@ -13,6 +13,12 @@
   --color-muted: #9eaab7;
   --color-accent: #72d4d0;
   --color-warm: #e9b77d;
+
+  /* グラフの系列色（FF14 DPS Analyzer など）。背景（base / surface）上で区別しやすい明るさにそろえる */
+  --color-chart-1: #72d4d0;
+  --color-chart-2: #e9b77d;
+  --color-chart-3: #b8a2f2;
+  --color-chart-4: #f2899b;
 }
 
 @layer base {

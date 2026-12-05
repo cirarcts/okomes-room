@@ -17,6 +17,8 @@ const ja = {
   exhibitsDescription: '完成した作品、研究成果、インタラクティブな展示物。',
   atelierDescription: '制作途中の作品、実験、試作品。',
   kemperDescription: 'Kemper Profilerの音作りの設定を閲覧する展示。',
+  ff14DpsDescription:
+    'FF14の木人を削り切るまでの時間を録画から計り、ジョブごとの単体火力を比べる展示。',
   backToExhibits: '展示室に戻る',
   backToRigs: 'Rig一覧に戻る',
   searchRigs: 'Rigを検索',
@@ -131,6 +133,8 @@ export const messages: Record<Locale, typeof ja> = {
     exhibitsDescription: 'Finished projects, research, and interactive exhibits.',
     atelierDescription: 'Works in progress, experiments, and prototypes.',
     kemperDescription: 'Explore guitar tone settings for the Kemper Profiler.',
+    ff14DpsDescription:
+      'Compare single-target damage by job, timed from recordings of FF14 striking dummy runs.',
     backToExhibits: 'Back to exhibits',
     backToRigs: 'Back to the Rig list',
     searchRigs: 'Search Rigs',

@@ -1,0 +1,336 @@
+---
+import { getCollection, getEntry } from 'astro:content';
+
+import HpChart from '../components/ff14-dps/HpChart';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
+import { getPageLocale, localizedPath } from '../lib/locale';
+import { messages } from '../lib/messages';
+
+const { locale } = getPageLocale(Astro.url.pathname);
+const t = messages[locale];
+
+// この展示だけで使う文言
+const copy = {
+  ja: {
+    lead: '同じ条件で木人を削り切るまでの時間を計り、ジョブごとの単体火力を比べます。時間は録画を自動で解析して求めています。',
+    trialNotice:
+      '現在の記録はすべて試験記録です。解析ツールの検証のために録画したもので、装備などの測定条件をそろえていません。ジョブの優劣の比較には使えません。',
+    comparison: 'ジョブ比較',
+    comparisonCaption: 'ジョブごとの最速記録（計測時間の短い順）',
+    rank: '順位',
+    job: 'ジョブ',
+    category: '分類',
+    time: '計測時間',
+    gap: '最速との差',
+    relative: '相対火力',
+    takes: '記録数',
+    relativeNote: '相対火力は、最速のジョブを100として計測時間の逆数の比で表したものです。',
+    hpTitle: 'HPの推移',
+    hpNote:
+      '各ジョブの最速記録で、木人のHPが減っていく様子です。下のつまみで表示する時間の範囲を変えられます。',
+    toggle: '表示するジョブ',
+    xAxis: '経過時間',
+    yAxis: 'HP%',
+    chartDescription:
+      '木人のHP%の推移を、ジョブごとに重ねた折れ線グラフ。数値はジョブ比較の表を参照してください。',
+    records: 'すべての記録',
+    recordsCaption: '記録の一覧（新しい順）',
+    date: '測定日',
+    status: '扱い',
+    note: 'メモ',
+    method: '測定方法',
+    methodItems: [
+      '計測時間は、木人のHP表示が100%を下回った瞬間から、削り切ってリセットされ100%に戻った瞬間まで。',
+      'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（精度は約1/60秒）。',
+      '正式な測定では、ソロ・Lv100の木人・装備のILを統一・マテリアや食事・薬を使わない、などの条件をそろえる。',
+    ],
+  },
+  en: {
+    lead: 'How long does each job take to bring down the same striking dummy under the same conditions? This exhibit compares single-target damage by job. Times are measured automatically from gameplay recordings.',
+    trialNotice:
+      'All current records are trial takes. They were recorded to test the analyzer, without standardized gear or other conditions, so they should not be used to rank jobs.',
+    comparison: 'Job comparison',
+    comparisonCaption: 'Fastest record per job, sorted by time',
+    rank: 'Rank',
+    job: 'Job',
+    category: 'Type',
+    time: 'Time',
+    gap: 'Behind fastest',
+    relative: 'Relative power',
+    takes: 'Records',
+    relativeNote:
+      'Relative power sets the fastest job to 100 and compares the inverse of each time to it.',
+    hpTitle: 'HP over time',
+    hpNote:
+      "How the dummy's HP falls in each job's fastest record. Use the slider below the chart to change the time range.",
+    toggle: 'Jobs to show',
+    xAxis: 'Elapsed time',
+    yAxis: 'HP%',
+    chartDescription:
+      "Line chart of the dummy's HP% over time for each job. See the job comparison table for the values.",
+    records: 'All records',
+    recordsCaption: 'Every record, newest first',
+    date: 'Date',
+    status: 'Status',
+    note: 'Note',
+    method: 'How it is measured',
+    methodItems: [
+      "Time runs from the moment the dummy's HP drops below 100% until it is depleted and resets to 100%.",
+      'The HP% text and HP bar are read frame by frame from PS5 recordings (about 1/60 s precision).',
+      'Official takes use the same conditions: solo, a level 100 dummy, the same item level on every slot, and no materia, food or potions.',
+    ],
+  },
+}[locale];
+
+const categoryLabel = {
+  ja: { pure: 'ピュアDPS', synergy: 'シナジー持ち' },
+  en: { pure: 'Pure DPS', synergy: 'Synergy DPS' },
+}[locale];
+
+const statusLabel = {
+  ja: { valid: '有効', trial: '試験記録', invalid: '除外' },
+  en: { valid: 'Valid', trial: 'Trial', invalid: 'Excluded' },
+}[locale];
+
+const jobName = (job: Take['job']) => FF14_JOBS[job][locale];
+const seconds = (value: number) =>
+  locale === 'ja' ? `${value.toFixed(2)}秒` : `${value.toFixed(2)} s`;
+const dateFormat = new Intl.DateTimeFormat(locale === 'ja' ? 'ja-JP' : 'en-US', {
+  dateStyle: 'medium',
+  timeZone: 'UTC',
+});
+
+const records = await Promise.all(
+  (await getCollection('ff14Takes')).map(async ({ data }) => {
+    const analysis = await getEntry('ff14Analyses', data.id);
+    if (!analysis) {
+      throw new Error(`測定記録 "${data.id}" の解析結果（analyses/${data.id}.json）がありません。`);
+    }
+    const take: Take = {
+      id: data.id,
+      job: data.job,
+      category: data.category,
+      status: data.status,
+      recordedOn: data.recordedOn,
+      durationSec: analysis.data.durations.toResetSec,
+    };
+    return { take, data, analysis: analysis.data };
+  }),
+);
+records.sort(
+  (a, b) =>
+    b.take.recordedOn.getTime() - a.take.recordedOn.getTime() || b.take.id.localeCompare(a.take.id),
+);
+
+const comparison = compareJobs(records.map((record) => record.take));
+const chartSeries = (comparison?.results ?? []).map(({ best }) => {
+  const record = records.find((r) => r.take.id === best.id);
+  if (!record) throw new Error(`記録 "${best.id}" が見つかりません。`);
+  return {
+    id: best.id,
+    label: `${jobName(best.job)} ${formatDuration(best.durationSec)}`,
+    points: toHpSeries(record.analysis),
+  };
+});
+
+const title = 'FINAL FANTASY XIV DPS Analyzer';
+---
+
+<BaseLayout title={title} description={t.ff14DpsDescription}>
+  <section
+    class="mx-auto grid w-full max-w-5xl gap-10 px-4 py-8 sm:py-14"
+    aria-labelledby="ff14-title"
+  >
+    <header class="grid gap-3">
+      <a
+        href={localizedPath(locale, '/exhibits/')}
+        class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-2 justify-self-start rounded-sm text-sm underline-offset-4 hover:underline"
+      >
+        <span aria-hidden="true">←</span>
+        {t.backToExhibits}
+      </a>
+      <p class="text-accent font-mono text-sm tracking-widest" lang="en">
+        Striking Dummy Lab
+      </p>
+      <h1 id="ff14-title" class="text-2xl font-bold sm:text-4xl" lang="en">
+        {title}
+      </h1>
+      <p class="text-muted max-w-3xl">{copy.lead}</p>
+      {comparison?.basis === 'trial' && (
+        <p class="border-warm/60 bg-warm/10 text-fg max-w-3xl rounded-md border px-4 py-3 text-sm">
+          <span class="text-warm font-semibold">
+            {statusLabel.trial}
+            {locale === 'ja' ? '：' : ': '}
+          </span>
+          {copy.trialNotice}
+        </p>
+      )}
+    </header>
+
+    {comparison && (
+      <section class="grid gap-4" aria-labelledby="ff14-comparison">
+        <h2 id="ff14-comparison" class="text-xl font-semibold sm:text-2xl">
+          {copy.comparison}
+        </h2>
+        <div class="border-muted/25 overflow-x-auto rounded-lg border">
+          <table class="w-full min-w-[40rem] text-left text-sm">
+            <caption class="sr-only">{copy.comparisonCaption}</caption>
+            <thead class="bg-subtle text-muted">
+              <tr>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  {copy.rank}
+                </th>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  {copy.job}
+                </th>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  {copy.category}
+                </th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">
+                  {copy.time}
+                </th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">
+                  {copy.gap}
+                </th>
+                <th scope="col" class="px-4 py-3 font-semibold">
+                  {copy.relative}
+                </th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">
+                  {copy.takes}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="bg-surface divide-muted/15 divide-y">
+              {comparison.results.map((result, index) => (
+                <tr>
+                  <td class="px-4 py-3 font-mono">{index + 1}</td>
+                  <th scope="row" class="px-4 py-3 font-semibold">
+                    {jobName(result.job)}
+                    <span class="text-muted ml-2 font-mono text-xs font-normal" lang="en">
+                      {result.job}
+                    </span>
+                  </th>
+                  <td class="text-muted px-4 py-3">{categoryLabel[result.category]}</td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">
+                    {formatDuration(result.best.durationSec)}
+                  </td>
+                  <td class="text-muted px-4 py-3 text-right font-mono tabular-nums">
+                    {result.gapSec === 0 ? '—' : `+${seconds(result.gapSec)}`}
+                  </td>
+                  <td class="px-4 py-3">
+                    <div class="flex items-center gap-3">
+                      <span class="w-12 text-right font-mono tabular-nums">
+                        {result.relativePower.toFixed(1)}
+                      </span>
+                      <span class="bg-subtle h-2 min-w-16 flex-1 rounded-full" aria-hidden="true">
+                        <span
+                          class="bg-accent block h-full rounded-full"
+                          style={{ width: `${result.relativePower}%` }}
+                        />
+                      </span>
+                    </div>
+                  </td>
+                  <td class="text-muted px-4 py-3 text-right font-mono tabular-nums">
+                    {result.takeCount}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-muted text-sm">{copy.relativeNote}</p>
+      </section>
+    )}
+
+    {chartSeries.length > 0 && (
+      <section class="grid gap-4" aria-labelledby="ff14-hp">
+        <h2 id="ff14-hp" class="text-xl font-semibold sm:text-2xl">
+          {copy.hpTitle}
+        </h2>
+        <p class="text-muted text-sm">{copy.hpNote}</p>
+        <div class="bg-surface border-muted/25 rounded-lg border p-4 sm:p-6">
+          <HpChart
+            client:visible
+            series={chartSeries}
+            labels={{
+              toggle: copy.toggle,
+              xAxis: copy.xAxis,
+              yAxis: copy.yAxis,
+              description: copy.chartDescription,
+            }}
+          />
+        </div>
+      </section>
+    )}
+
+    <section class="grid gap-4" aria-labelledby="ff14-records">
+      <h2 id="ff14-records" class="text-xl font-semibold sm:text-2xl">
+        {copy.records}
+      </h2>
+      <div class="border-muted/25 overflow-x-auto rounded-lg border">
+        <table class="w-full min-w-[40rem] text-left text-sm">
+          <caption class="sr-only">{copy.recordsCaption}</caption>
+          <thead class="bg-subtle text-muted">
+            <tr>
+              <th scope="col" class="px-4 py-3 font-semibold">
+                {copy.date}
+              </th>
+              <th scope="col" class="px-4 py-3 font-semibold">
+                {copy.job}
+              </th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold">
+                {copy.time}
+              </th>
+              <th scope="col" class="px-4 py-3 font-semibold">
+                {copy.status}
+              </th>
+              <th scope="col" class="px-4 py-3 font-semibold">
+                {copy.note}
+              </th>
+            </tr>
+          </thead>
+          <tbody class="bg-surface divide-muted/15 divide-y">
+            {records.map(({ take, data }) => (
+              <tr>
+                <td class="px-4 py-3 whitespace-nowrap">{dateFormat.format(take.recordedOn)}</td>
+                <th scope="row" class="px-4 py-3 font-semibold whitespace-nowrap">
+                  {jobName(take.job)}
+                </th>
+                <td class="px-4 py-3 text-right font-mono tabular-nums">
+                  {formatDuration(take.durationSec)}
+                </td>
+                <td class="px-4 py-3 whitespace-nowrap">
+                  <span
+                    class:list={[
+                      'rounded-sm border px-2 py-0.5 text-xs',
+                      take.status === 'valid' && 'border-accent/60 text-accent',
+                      take.status === 'trial' && 'border-warm/60 text-warm',
+                      take.status === 'invalid' && 'border-muted/50 text-muted',
+                    ]}
+                  >
+                    {statusLabel[take.status]}
+                  </span>
+                </td>
+                <td class="text-muted px-4 py-3">
+                  {(locale === 'ja' ? data.note : data.noteEn) ?? ''}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="grid gap-4" aria-labelledby="ff14-method">
+      <h2 id="ff14-method" class="text-xl font-semibold sm:text-2xl">
+        {copy.method}
+      </h2>
+      <ul class="text-muted grid max-w-3xl list-disc gap-2 pl-5 text-sm">
+        {copy.methodItems.map((item) => (
+          <li>{item}</li>
+        ))}
+      </ul>
+    </section>
+  </section>
+</BaseLayout>
