@@ -163,3 +163,50 @@ class TestCleanSeries:
     def test_no_reading_raises(self) -> None:
         with pytest.raises(ValueError, match="読み取れた"):
             self.series([50.0, 50.0], [0.1, 0.1])
+
+
+class TestLongestRun:
+    def test_picks_longest(self) -> None:
+        mask = np.array([1, 1, 0, 1, 1, 1, 0, 1], dtype=bool)
+        assert hr._longest_run(mask) == (3, 3)
+
+    def test_run_reaching_the_end(self) -> None:
+        mask = np.array([0, 1, 1, 1], dtype=bool)
+        assert hr._longest_run(mask) == (1, 3)
+
+    def test_no_run(self) -> None:
+        assert hr._longest_run(np.zeros(4, dtype=bool)) == (0, 0)
+
+
+def make_region(dx: int, dy: int, frames: int = 4, margin: int = hr.LOCATE_MARGIN) -> np.ndarray:
+    """既定の位置から (dx, dy) ずれたバーを含む、探索範囲の画像を作る。"""
+    height = hr.BAR_Y1 - hr.BAR_Y0 + margin * 2
+    region = np.full((frames, height, WIDTH + margin * 2, 3), BACKGROUND, dtype=np.uint8)
+    bar = make_bar([1.0, 0.6, 0.3, 0.0][:frames])
+    top, left = margin + dy, margin + dx
+    region[:, top : top + 2, left : left + WIDTH] = bar
+    return region
+
+
+class TestLocateBar:
+    def test_default_position(self) -> None:
+        assert hr.locate_bar(make_region(0, 0)) == (0, 0)
+
+    def test_shifted_position(self) -> None:
+        assert hr.locate_bar(make_region(21, 3)) == (21, 3)
+
+    def test_edge_of_margin(self) -> None:
+        m = hr.LOCATE_MARGIN
+        assert hr.locate_bar(make_region(-m, -m)) == (-m, -m)
+
+    def test_short_bar_is_ignored(self) -> None:
+        # 既定の長さに足りない帯（ゲージや背景）はバーとみなさない
+        region = make_region(0, 0)
+        region[:, :, hr.LOCATE_MARGIN + int(WIDTH * 0.9) :] = BACKGROUND
+        with pytest.raises(ValueError, match="HPバーが見つかりません"):
+            hr.locate_bar(region)
+
+    def test_not_found(self) -> None:
+        region = np.full_like(make_region(0, 0), BACKGROUND)
+        with pytest.raises(ValueError, match="HPバーが見つかりません"):
+            hr.locate_bar(region)

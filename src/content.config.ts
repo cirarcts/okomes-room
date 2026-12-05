@@ -263,6 +263,7 @@ const ff14Analyses = defineCollection({
   schema: z
     .object({
       schemaVersion: z.literal(1),
+      source: z.object({ durationSec: z.number().positive() }),
       events: z.object({
         startSec: ff14Seconds,
         lastHpChangeSec: ff14Seconds,
@@ -276,6 +277,10 @@ const ff14Analyses = defineCollection({
       ({ events }) =>
         events.startSec <= events.lastHpChangeSec && events.lastHpChangeSec <= events.resetSec,
       '開始・最後のHP変化・リセットの時刻は、この順に並んでいる必要があります。',
+    )
+    .refine(
+      ({ events, source }) => events.resetSec <= source.durationSec,
+      'リセットの時刻が録画の長さを超えています。',
     ),
 });
 
@@ -295,6 +300,13 @@ const ff14Takes = defineCollection({
     itemLevel: z.number().int().positive().optional(),
     note: z.string().min(1).optional(),
     noteEn: z.string().min(1).optional(),
+    // 録画（YouTubeの限定公開）。offsetSec は YouTubeの時刻 − 録画の時刻（変換でずれた場合の補正）。
+    youtube: z
+      .object({
+        id: z.string().regex(VIDEO_ID_PATTERN, '動画IDは11文字です。'),
+        offsetSec: z.number().min(-5).max(5).default(0),
+      })
+      .optional(),
   }),
 });
 

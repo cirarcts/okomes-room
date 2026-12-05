@@ -1,7 +1,7 @@
 ---
 import { getCollection, getEntry } from 'astro:content';
 
-import HpChart from '../components/ff14-dps/HpChart';
+import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
 import { getPageLocale, localizedPath } from '../lib/locale';
@@ -10,12 +10,28 @@ import { messages } from '../lib/messages';
 const { locale } = getPageLocale(Astro.url.pathname);
 const t = messages[locale];
 
+// スクウェア・エニックスの著作物利用許諾条件（地域ごと。2026-12-03改定版を確認）
+const TERMS_LINKS = [
+  {
+    region: locale === 'ja' ? '日本' : 'Japan',
+    href: 'https://support.jp.square-enix.com/rule.php?id=5381&la=0&tag=authc',
+  },
+  {
+    region: locale === 'ja' ? '北米' : 'North America',
+    href: 'https://support.na.square-enix.com/rule.php?id=5382&tag=authc',
+  },
+  {
+    region: locale === 'ja' ? '欧州' : 'Europe',
+    href: 'https://support.eu.square-enix.com/rule.php?id=5383&la=2&tag=authc',
+  },
+];
+
 // この展示だけで使う文言
 const copy = {
   ja: {
     lead: '同じ条件で木人を削り切るまでの時間を計り、ジョブごとの単体火力を比べます。時間は録画を自動で解析して求めています。',
     trialNotice:
-      '現在の記録はすべて試験記録です。解析ツールの検証のために録画したもので、装備などの測定条件をそろえていません。ジョブの優劣の比較には使えません。',
+      '現在の記録はすべて試験記録です。解析ツールと撮影条件の確認のために録画したもので、測定条件はまだそろえていません。ジョブの優劣の比較には使えません。',
     comparison: 'ジョブ比較',
     comparisonCaption: 'ジョブごとの最速記録（計測時間の短い順）',
     rank: '順位',
@@ -34,12 +50,31 @@ const copy = {
     yAxis: 'HP%',
     chartDescription:
       '木人のHP%の推移を、ジョブごとに重ねた折れ線グラフ。数値はジョブ比較の表を参照してください。',
+    videoTitle: '録画とHPの推移',
+    videoNote:
+      '録画を再生すると、計測区間のバーとグラフの縦線が再生位置に合わせて動きます。録画には計測の前後も含まれます。',
+    videoSelect: '録画を選ぶ',
+    videoPlay: '録画を再生',
+    videoError: 'この録画を再生できませんでした。',
+    phaseBefore: '計測前',
+    phaseMeasuring: '計測中',
+    phaseAfter: '計測終了',
+    seekHint: 'グラフを押すと、その時点へ録画を移動します。',
+    timelineCaption: '録画全体のうち、色の付いた範囲が計測区間（開始からリセットまで）です。',
+    jumpStart: '計測開始',
+    jumpLastHit: 'HPが最後に減った時点',
+    jumpReset: 'リセット',
+    videoCredit: '録画はYouTubeで限定公開しています。',
     records: 'すべての記録',
     recordsCaption: '記録の一覧（新しい順）',
     date: '測定日',
     status: '扱い',
     note: 'メモ',
     method: '測定方法',
+    rights: '権利表記',
+    rightsNote:
+      'このページは、ファイナルファンタジーXIVのプレイ録画を個人が解析した非営利・非公式のコンテンツです。株式会社スクウェア・エニックスとは関係ありません。ゲームの画像・映像・音声の権利は、株式会社スクウェア・エニックスに帰属します。',
+    terms: '著作物利用許諾条件',
     methodItems: [
       '計測時間は、木人のHP表示が100%を下回った瞬間から、削り切ってリセットされ100%に戻った瞬間まで。',
       'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（精度は約1/60秒）。',
@@ -49,7 +84,7 @@ const copy = {
   en: {
     lead: 'How long does each job take to bring down the same striking dummy under the same conditions? This exhibit compares single-target damage by job. Times are measured automatically from gameplay recordings.',
     trialNotice:
-      'All current records are trial takes. They were recorded to test the analyzer, without standardized gear or other conditions, so they should not be used to rank jobs.',
+      'All current records are trial takes. They were recorded to test the analyzer and the recording setup, before the conditions were standardized, so they should not be used to rank jobs.',
     comparison: 'Job comparison',
     comparisonCaption: 'Fastest record per job, sorted by time',
     rank: 'Rank',
@@ -69,12 +104,32 @@ const copy = {
     yAxis: 'HP%',
     chartDescription:
       "Line chart of the dummy's HP% over time for each job. See the job comparison table for the values.",
+    videoTitle: 'Recording and HP over time',
+    videoNote:
+      'While a recording plays, the measurement bar and the line on the chart follow the playback position. Recordings also include time before and after the measurement.',
+    videoSelect: 'Recording',
+    videoPlay: 'Play recording',
+    videoError: 'This recording could not be played.',
+    phaseBefore: 'Before measurement',
+    phaseMeasuring: 'Measuring',
+    phaseAfter: 'Measurement ended',
+    seekHint: 'Click the chart to move the recording to that moment.',
+    timelineCaption:
+      'The highlighted part of the recording is the measured time, from the start until the reset.',
+    jumpStart: 'Start',
+    jumpLastHit: 'Last HP drop',
+    jumpReset: 'Reset',
+    videoCredit: 'Recordings are unlisted videos on YouTube.',
     records: 'All records',
     recordsCaption: 'Every record, newest first',
     date: 'Date',
     status: 'Status',
     note: 'Note',
     method: 'How it is measured',
+    rights: 'Copyright',
+    rightsNote:
+      'This page is a non-commercial, unofficial analysis of FINAL FANTASY XIV gameplay recordings made by an individual, and is not affiliated with SQUARE ENIX CO., LTD. All rights to the game images, footage and audio belong to SQUARE ENIX CO., LTD.',
+    terms: 'Materials Usage License',
     methodItems: [
       "Time runs from the moment the dummy's HP drops below 100% until it is depleted and resets to 100%.",
       'The HP% text and HP bar are read frame by frame from PS5 recordings (about 1/60 s precision).',
@@ -133,6 +188,38 @@ const chartSeries = (comparison?.results ?? []).map(({ best }) => {
     points: toHpSeries(record.analysis),
   };
 });
+
+// 録画（YouTube）がある記録。比較に使った記録を先に、計測時間の短い順に並べる。
+const bestIds = new Set((comparison?.results ?? []).map(({ best }) => best.id));
+const videos: TakeVideo[] = records
+  .filter((record) => record.data.youtube && record.take.status !== 'invalid')
+  .sort(
+    (a, b) =>
+      Number(bestIds.has(b.take.id)) - Number(bestIds.has(a.take.id)) ||
+      a.take.durationSec - b.take.durationSec,
+  )
+  .flatMap(({ take, data, analysis }) =>
+    data.youtube
+      ? [
+          {
+            id: take.id,
+            label:
+              locale === 'ja'
+                ? `${jobName(take.job)} ${formatDuration(take.durationSec)}（${dateFormat.format(take.recordedOn)}）`
+                : `${jobName(take.job)} ${formatDuration(take.durationSec)} (${dateFormat.format(take.recordedOn)})`,
+            youtubeId: data.youtube.id,
+            timeline: {
+              durationSec: analysis.source.durationSec,
+              startSec: analysis.events.startSec,
+              lastHpChangeSec: analysis.events.lastHpChangeSec,
+              resetSec: analysis.events.resetSec,
+              offsetSec: data.youtube.offsetSec,
+            },
+            points: toHpSeries(analysis),
+          },
+        ]
+      : [],
+  );
 
 const title = 'FINAL FANTASY XIV DPS Analyzer';
 ---
@@ -246,21 +333,41 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
     {chartSeries.length > 0 && (
       <section class="grid gap-4" aria-labelledby="ff14-hp">
         <h2 id="ff14-hp" class="text-xl font-semibold sm:text-2xl">
-          {copy.hpTitle}
+          {videos.length > 0 ? copy.videoTitle : copy.hpTitle}
         </h2>
         <p class="text-muted text-sm">{copy.hpNote}</p>
+        {videos.length > 0 && <p class="text-muted text-sm">{copy.videoNote}</p>}
         <div class="bg-surface border-muted/25 rounded-lg border p-4 sm:p-6">
-          <HpChart
+          <HpExplorer
             client:visible
             series={chartSeries}
+            videos={videos}
             labels={{
-              toggle: copy.toggle,
-              xAxis: copy.xAxis,
-              yAxis: copy.yAxis,
-              description: copy.chartDescription,
+              chart: {
+                toggle: copy.toggle,
+                xAxis: copy.xAxis,
+                yAxis: copy.yAxis,
+                description: copy.chartDescription,
+              },
+              video: {
+                select: copy.videoSelect,
+                play: copy.videoPlay,
+                error: copy.videoError,
+                before: copy.phaseBefore,
+                measuring: copy.phaseMeasuring,
+                after: copy.phaseAfter,
+                seekHint: copy.seekHint,
+              },
+              timeline: {
+                caption: copy.timelineCaption,
+                jumpStart: copy.jumpStart,
+                jumpLastHit: copy.jumpLastHit,
+                jumpReset: copy.jumpReset,
+              },
             }}
           />
         </div>
+        {videos.length > 0 && <p class="text-muted text-xs">{copy.videoCredit}</p>}
       </section>
     )}
 
@@ -329,6 +436,32 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
       <ul class="text-muted grid max-w-3xl list-disc gap-2 pl-5 text-sm">
         {copy.methodItems.map((item) => (
           <li>{item}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="grid gap-3" aria-labelledby="ff14-rights">
+      <h2 id="ff14-rights" class="text-xl font-semibold sm:text-2xl">
+        {copy.rights}
+      </h2>
+      <p class="font-mono text-sm" lang="en">
+        © SQUARE ENIX
+      </p>
+      <p class="text-muted max-w-3xl text-sm">{copy.rightsNote}</p>
+      <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {TERMS_LINKS.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-accent underline-offset-4 hover:underline"
+            >
+              {locale === 'ja'
+                ? `${copy.terms}（${link.region}）`
+                : `${copy.terms} (${link.region})`}
+            </a>
+          </li>
         ))}
       </ul>
     </section>

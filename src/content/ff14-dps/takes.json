@@ -34,5 +34,47 @@
     "recordedOn": "2026-12-05",
     "note": "終了時刻の検証用に、バトルログを表示して4Kで録画した試験記録。",
     "noteEn": "Trial take recorded in 4K with the battle log shown, to check how the dummy resets."
+  },
+  {
+    "id": "20261205-125827",
+    "job": "PCT",
+    "category": "synergy",
+    "status": "trial",
+    "recordedOn": "2026-12-05",
+    "itemLevel": 770,
+    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
+    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
+    "youtube": {
+      "id": "CNhkgS_-ERc",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261205-131505",
+    "job": "RDM",
+    "category": "synergy",
+    "status": "trial",
+    "recordedOn": "2026-12-05",
+    "itemLevel": 770,
+    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
+    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
+    "youtube": {
+      "id": "gziLcqiTAyo",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261205-132258",
+    "job": "SMN",
+    "category": "synergy",
+    "status": "trial",
+    "recordedOn": "2026-12-05",
+    "itemLevel": 770,
+    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
+    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
+    "youtube": {
+      "id": "hbmrSQSnnZM",
+      "offsetSec": 0
+    }
   }
 ]

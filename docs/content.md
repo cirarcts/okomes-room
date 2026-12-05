@@ -43,7 +43,8 @@ Gundy - Brown Soundは、Rig Manager 4.3.13 / PROFILER OS 14.2.2の表示と既�
     "patch": "7.4",
     "itemLevel": 710,
     "note": "メモ（任意）",
-    "noteEn": "Note (optional)"
+    "noteEn": "Note (optional)",
+    "youtube": { "id": "11文字の動画ID", "offsetSec": 0 }
   }
 ]
 ```
@@ -55,6 +56,7 @@ Gundy - Brown Soundは、Rig Manager 4.3.13 / PROFILER OS 14.2.2の表示と既�
 - `recordedOn` は測定日（`YYYY-MM-DD`）です。
 - `patch`（例：`7.4`）と `itemLevel`（各部位でそろえたIL）は任意です。正式な測定では記入します。
 - `note` / `noteEn` は任意のメモで、記録一覧に表示します。
+- `youtube` は任意の録画です。`id` はYouTubeの動画ID（11文字、限定公開）、`offsetSec` はYouTubeの再生位置と録画の時刻のずれ（秒、省略時は0、−5〜5）です。ずれの測り方は [ff14-dps-analyzer.md](ff14-dps-analyzer.md#時刻の対応) を参照してください。除外テイク（`invalid`）の録画は表示しません。
 
 記録の追加・変更後は `npm run verify` を実行します。
 

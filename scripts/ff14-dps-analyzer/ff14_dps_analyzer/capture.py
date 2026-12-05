@@ -26,6 +26,11 @@ class HudFrames:
     """HPバー (フレーム数, 行, 幅, RGB)。1080相当の大きさ。"""
     frame_rate: float
     duration: float
+    offset: tuple[int, int] = (0, 0)
+    """HUDの既定の位置からのずれ (dx, dy)（px、1080基準）"""
+
+# 位置の推定に使うフレームの数（録画全体から等間隔に取る）
+LOCATE_SAMPLES = 40
 
 
 def hud_scale(width: int, height: int) -> int:
@@ -46,14 +51,51 @@ def _block_mean(image: NDArray[np.uint8], scale: int) -> NDArray[np.float64]:
     return blocks.astype(np.float64).mean(axis=(1, 3))
 
 
+def _crop(
+    image: NDArray[np.uint8], scale: int, y0: int, y1: int, x0: int, x1: int
+) -> NDArray[np.float64]:
+    """1080基準の範囲を切り出し、1080相当の大きさにする。"""
+    return _block_mean(image[y0 * scale : y1 * scale, x0 * scale : x1 * scale], scale)
+
+
 def crop_hud(
-    image: NDArray[np.uint8], scale: int
+    image: NDArray[np.uint8], scale: int, offset: tuple[int, int] = (0, 0)
 ) -> tuple[NDArray[np.float64], NDArray[np.uint8]]:
-    """1フレームから (HP%の文字の赤チャンネル, HPバー) を1080相当の大きさで切り出す。"""
-    s = scale
-    text = image[hud.TEXT_Y0 * s : hud.TEXT_Y1 * s, hud.TEXT_X0 * s : hud.TEXT_X1 * s, 0]
-    bar = image[hud.BAR_Y0 * s : hud.BAR_Y1 * s, hud.BAR_X0 * s : hud.BAR_X1 * s]
-    return _block_mean(text, s), np.round(_block_mean(bar, s)).astype(np.uint8)
+    """1フレームから (HP%の文字の赤チャンネル, HPバー) を1080相当の大きさで切り出す。
+
+    offset: HUDの既定の位置からのずれ (dx, dy)。文字とバーは同じだけずれているとみなす。
+    """
+    dx, dy = offset
+    text = _crop(
+        image, scale, hud.TEXT_Y0 + dy, hud.TEXT_Y1 + dy, hud.TEXT_X0 + dx, hud.TEXT_X1 + dx
+    )[..., 0]
+    bar = _crop(image, scale, hud.BAR_Y0 + dy, hud.BAR_Y1 + dy, hud.BAR_X0 + dx, hud.BAR_X1 + dx)
+    return text, np.round(bar).astype(np.uint8)
+
+
+def crop_bar_region(image: NDArray[np.uint8], scale: int) -> NDArray[np.uint8]:
+    """位置の推定用に、既定のバーの範囲を上下左右に広げて切り出す。"""
+    m = hud.LOCATE_MARGIN
+    region = _crop(image, scale, hud.BAR_Y0 - m, hud.BAR_Y1 + m, hud.BAR_X0 - m, hud.BAR_X1 + m)
+    return np.round(region).astype(np.uint8)
+
+
+def _locate(
+    container: av.container.InputContainer, stream: av.video.stream.VideoStream, scale: int
+) -> tuple[int, int]:
+    """録画全体から等間隔にフレームを取り、HUDのずれを推定する。"""
+    duration = container.duration / av.time_base if container.duration else 0.0
+    if duration <= 0 or stream.time_base is None:
+        return (0, 0)
+    regions: list[NDArray[np.uint8]] = []
+    for k in range(LOCATE_SAMPLES):
+        target = duration * (k + 0.5) / LOCATE_SAMPLES
+        container.seek(int(target / stream.time_base), stream=stream)
+        for frame in container.decode(stream):
+            if frame.time is not None and frame.time >= target:
+                regions.append(crop_bar_region(frame.to_ndarray(format="rgb24"), scale))
+                break
+    return hud.locate_bar(np.stack(regions))
 
 
 def read_hud(path: Path) -> HudFrames:
@@ -61,13 +103,15 @@ def read_hud(path: Path) -> HudFrames:
         stream = container.streams.video[0]
         stream.thread_type = "AUTO"
         scale = hud_scale(stream.codec_context.width, stream.codec_context.height)
+        offset = _locate(container, stream, scale)
+        container.seek(0, stream=stream)
         times: list[float] = []
         texts: list[NDArray[np.float64]] = []
         bars: list[NDArray[np.uint8]] = []
         for frame in container.decode(stream):
             if frame.time is None:
                 continue
-            text, bar = crop_hud(frame.to_ndarray(format="rgb24"), scale)
+            text, bar = crop_hud(frame.to_ndarray(format="rgb24"), scale, offset)
             times.append(frame.time)
             texts.append(text)
             bars.append(bar)
@@ -79,4 +123,5 @@ def read_hud(path: Path) -> HudFrames:
         bar=np.asarray(bars),
         frame_rate=rate,
         duration=float(duration),
+        offset=offset,
     )

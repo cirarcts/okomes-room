@@ -59,6 +59,8 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
             "rejectedFrames": series.rejected_frames,
             "rejectedRatio": round(series.rejected_frames / fight_frames, 4),
             "medianConfidence": round(float(np.median(confidence[start:reset])), 3),
+            # HUDの既定の位置からのずれ [dx, dy]（px、1080基準）
+            "hudOffsetPx": list(frames.offset),
         },
     }
 
