@@ -69,10 +69,63 @@ def bar_fraction(bar: NDArray[np.uint8]) -> NDArray[np.float64]:
     row = bar.astype(np.float64).mean(axis=1)
     r, g = row[..., 0], row[..., 1]
     filled = (r > FILLED_MIN_R) & (g > FILLED_MIN_G)
-    empty = (r > EMPTY_R_RANGE[0]) & (r < EMPTY_R_RANGE[1]) & (g < EMPTY_MAX_G)
-    present = (filled | empty).mean(axis=1) > BAR_PRESENT_RATIO
+    present = _bar_columns(row).mean(axis=1) > BAR_PRESENT_RATIO
     fraction = filled.sum(axis=1) / bar.shape[2]
     return np.where(present, fraction, np.nan)
+
+
+# HUDの位置の探索範囲（px、1080基準）。HUDの配置を少し動かした録画にも対応する。
+LOCATE_MARGIN = 48
+# バーとみなす長さの下限（BAR_X1 - BAR_X0 に対する割合）
+LOCATE_MIN_LENGTH = 0.97
+
+
+def _bar_columns(rows: NDArray[np.float64]) -> NDArray[np.bool_]:
+    """各列が「残っているHP」か「削れた部分」の色か。rows: (フレーム数, 幅, RGB)"""
+    r, g = rows[..., 0], rows[..., 1]
+    filled = (r > FILLED_MIN_R) & (g > FILLED_MIN_G)
+    empty = (r > EMPTY_R_RANGE[0]) & (r < EMPTY_R_RANGE[1]) & (g < EMPTY_MAX_G)
+    return filled | empty
+
+
+def _longest_run(mask: NDArray[np.bool_]) -> tuple[int, int]:
+    """True が続く最長の区間の (開始, 長さ)。"""
+    best = (0, 0)
+    start = None
+    for x, value in enumerate([*mask.tolist(), False]):
+        if value and start is None:
+            start = x
+        elif not value and start is not None:
+            if x - start > best[1]:
+                best = (start, x - start)
+            start = None
+    return best
+
+
+def locate_bar(regions: NDArray[np.uint8], margin: int = LOCATE_MARGIN) -> tuple[int, int]:
+    """HPバーが既定の位置からどれだけずれているか (dx, dy) を求める。
+
+    regions: 既定のバーの範囲を上下左右に margin 広げて切り出した画像 (フレーム数, 高さ, 幅, RGB)。
+    録画のあちこちから取ったフレームを渡す。2行の窓をずらし、多くのフレームで
+    バーの色が既定の長さだけ続く行を探す。該当する行のうち最も上を採る（既定の位置と同じ基準）。
+    """
+    width = BAR_X1 - BAR_X0
+    height = BAR_Y1 - BAR_Y0
+    candidates: list[tuple[int, int]] = []
+    for dy in range(-margin, margin + 1):
+        top = margin + dy
+        if top < 0 or top + height > regions.shape[1]:
+            continue
+        rows = regions[:, top : top + height].astype(np.float64).mean(axis=1)
+        columns = _bar_columns(rows).mean(axis=0) > BAR_PRESENT_RATIO
+        start, length = _longest_run(columns)
+        # 既定の長さ（±数px）だけ続くものをバーとみなす。長すぎるものは背景の可能性がある
+        if width * LOCATE_MIN_LENGTH <= length <= width * (2 - LOCATE_MIN_LENGTH):
+            candidates.append((dy, start - margin))
+    if not candidates:
+        raise ValueError("HPバーが見つかりません（HUDの配置が大きく異なる可能性があります）")
+    dy, dx = candidates[0]
+    return dx, dy
 
 
 def detect_fight(fraction: NDArray[np.float64]) -> tuple[int, int]:
