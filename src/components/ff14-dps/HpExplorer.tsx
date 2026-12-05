@@ -3,11 +3,13 @@ import { useMemo, useRef, useState } from 'react';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 import {
   elapsedToVideo,
+  hpSnapshot,
   measurementPhase,
   videoToElapsed,
   type VideoTimeline,
 } from '../../lib/ff14DpsVideo';
 import HpChart, { type HpChartSeries } from './HpChart';
+import HpSnapshot from './HpSnapshot';
 import MeasurementTimeline from './MeasurementTimeline';
 import VideoPanel, { type VideoController } from './VideoPanel';
 
@@ -36,6 +38,7 @@ interface Props {
       seekHint: string;
     };
     timeline: { caption: string; jumpStart: string; jumpLastHit: string; jumpReset: string };
+    snapshot: { title: string; current: string; finished: string; diffNote: string };
   };
 }
 
@@ -65,6 +68,14 @@ export default function HpExplorer({ series, videos, labels }: Props) {
   const phase = videoSec === null ? null : measurementPhase(videoSec, video.timeline);
   const elapsed = videoSec === null ? null : videoToElapsed(videoSec, video.timeline);
   const hp = phase === 'measuring' && elapsed !== null ? hpAt(video.points, elapsed) : null;
+  // 同じ経過時間の各記録のHP%（グラフと同じ順・同じ色）
+  const snapshot =
+    phase === 'measuring' && elapsed !== null && chartSeries.length > 1
+      ? hpSnapshot(chartSeries, elapsed, video.id).map((entry, i) => ({
+          ...entry,
+          label: chartSeries[i].label,
+        }))
+      : null;
   const seek = (target: number) => controllerRef.current?.seek(target);
 
   return (
@@ -122,6 +133,9 @@ export default function HpExplorer({ series, videos, labels }: Props) {
           onSeek={seek}
         />
       </div>
+
+      {/* 計測区間のボタンより下に置き、表示が出入りしてもボタンの位置が動かないようにする */}
+      {snapshot && <HpSnapshot entries={snapshot} labels={labels.snapshot} />}
 
       <div className="grid gap-2">
         <p className="text-sm text-muted">{labels.video.seekHint}</p>

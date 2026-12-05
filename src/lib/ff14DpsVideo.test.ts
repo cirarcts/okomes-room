@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import {
   elapsedToVideo,
+  hpSnapshot,
   measurementPhase,
   recordingToVideo,
   timelinePercent,
@@ -69,5 +70,74 @@ describe('timelinePercent', () => {
     expect(timelinePercent(-1, timeline)).toBe(0);
     expect(timelinePercent(500, timeline)).toBe(100);
     expect(timelinePercent(10, { ...timeline, durationSec: 0 })).toBe(0);
+  });
+});
+
+describe('hpSnapshot', () => {
+  const series = [
+    {
+      id: 'a',
+      points: [
+        [0, 100],
+        [10, 80],
+        [20, 50],
+        [30, 0],
+      ] as [number, number][],
+    },
+    {
+      id: 'b',
+      points: [
+        [0, 100],
+        [15, 70],
+        [40, 0],
+      ] as [number, number][],
+    },
+  ];
+
+  it('同じ経過時間のHP%と、再生中の記録との差を返す', () => {
+    expect(hpSnapshot(series, 16, 'b')).toEqual([
+      { id: 'a', hp: 80, finished: false, diff: 10 },
+      { id: 'b', hp: 70, finished: false, diff: null },
+    ]);
+  });
+
+  it('開始直後は100%', () => {
+    expect(hpSnapshot(series, 0, 'a').map((e) => e.hp)).toEqual([100, 100]);
+  });
+
+  it('リセットの時刻ちょうどから削り切った扱いにする', () => {
+    const [a, b] = hpSnapshot(series, 30, 'b');
+    expect(a).toEqual({ id: 'a', hp: 0, finished: true, diff: -70 });
+    expect(b.finished).toBe(false);
+  });
+
+  it('全員が削り切った後', () => {
+    expect(hpSnapshot(series, 100, 'a').every((e) => e.finished && e.hp === 0)).toBe(true);
+  });
+
+  it('差は小数第1位に丸める', () => {
+    const s = [
+      {
+        id: 'x',
+        points: [
+          [0, 100],
+          [1, 75.3],
+          [9, 0],
+        ] as [number, number][],
+      },
+      {
+        id: 'y',
+        points: [
+          [0, 100],
+          [1, 75.1],
+          [9, 0],
+        ] as [number, number][],
+      },
+    ];
+    expect(hpSnapshot(s, 2, 'y')[0].diff).toBe(0.2);
+  });
+
+  it('再生中の記録が一覧にない場合は差を出さない', () => {
+    expect(hpSnapshot(series, 16, 'zzz').map((e) => e.diff)).toEqual([null, null]);
   });
 });

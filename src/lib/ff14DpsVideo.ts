@@ -7,6 +7,8 @@
  * - 経過時間：計測開始からの秒（グラフの横軸）
  */
 
+import { hpAt } from './ff14Dps';
+
 export interface VideoTimeline {
   /** 録画の長さ（秒） */
   durationSec: number;
@@ -46,4 +48,38 @@ export function measurementPhase(videoSec: number, timeline: VideoTimeline): Mea
 export function timelinePercent(recordingSec: number, timeline: VideoTimeline): number {
   if (timeline.durationSec <= 0) return 0;
   return Math.min(100, Math.max(0, (recordingSec / timeline.durationSec) * 100));
+}
+
+export interface HpSnapshotEntry {
+  id: string;
+  /** その経過時間に表示されていたHP%（削り切った後は0） */
+  hp: number;
+  /** 削り切ってリセットされた後か */
+  finished: boolean;
+  /** 再生中の記録とのHP%の差（この記録 − 再生中の記録）。再生中の記録自身は null。負なら先行。 */
+  diff: number | null;
+}
+
+/**
+ * 同じ経過時間における、各記録のHP%を並べる（再生中の記録との比較用）。
+ * series の点は toHpSeries の結果（[0, 100] から始まり [リセット, 0] で終わる）。
+ */
+export function hpSnapshot(
+  series: readonly { id: string; points: readonly (readonly [number, number])[] }[],
+  elapsedSec: number,
+  currentId: string,
+): HpSnapshotEntry[] {
+  const read = (points: readonly (readonly [number, number])[]) => {
+    const last = points[points.length - 1];
+    if (last && elapsedSec >= last[0]) return { hp: 0, finished: true };
+    return { hp: hpAt(points, elapsedSec) ?? 100, finished: false };
+  };
+  const current = series.find((s) => s.id === currentId);
+  const currentHp = current ? read(current.points).hp : null;
+  return series.map((s) => {
+    const { hp, finished } = read(s.points);
+    const diff =
+      s.id === currentId || currentHp === null ? null : Math.round((hp - currentHp) * 10) / 10;
+    return { id: s.id, hp, finished, diff };
+  });
 }

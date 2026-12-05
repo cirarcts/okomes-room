@@ -15,6 +15,8 @@ import { useEffect, useRef, useState } from 'react';
 
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 
+import { chartColorToken } from './chartColors';
+
 // 使う部品だけを読み込み、JavaScriptの量を抑える
 registerEcharts([
   LineChart,
@@ -59,19 +61,6 @@ interface Props {
   /** グラフを押したときに、その経過秒を受け取る（録画の再生位置の移動に使う） */
   onSeek?: (elapsedSec: number) => void;
 }
-
-/**
- * 系列の色。global.css の --color-chart-* を順に使う。
- * Tailwind はソースに書かれた名前の変数だけを出力するため、名前は組み立てずにそのまま書く。
- */
-const COLOR_TOKENS = [
-  '--color-chart-1',
-  '--color-chart-2',
-  '--color-chart-3',
-  '--color-chart-4',
-  '--color-chart-5',
-  '--color-chart-6',
-];
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -167,7 +156,7 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
           const rows = series.flatMap((s, index) => {
             const hp = visible(s.id) ? hpAt(s.points, elapsed) : null;
             if (hp === null) return [];
-            const color = escapeHtml(cssColor(COLOR_TOKENS[index % COLOR_TOKENS.length]));
+            const color = escapeHtml(cssColor(chartColorToken(index)));
             return [
               `<div style="display:flex;gap:12px;justify-content:space-between">` +
                 `<span><span style="color:${color}">●</span> ${escapeHtml(s.label)}</span>` +
@@ -210,7 +199,7 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
           showSymbol: false,
           data: visible(s.id) ? s.points : [],
           lineStyle: { width: 2 },
-          color: cssColor(COLOR_TOKENS[index % COLOR_TOKENS.length]),
+          color: cssColor(chartColorToken(index)),
         })),
         {
           id: CURSOR_SERIES_ID,
@@ -273,7 +262,7 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
             <span
               aria-hidden="true"
               className="h-0.5 w-4 rounded-full"
-              style={{ background: `var(${COLOR_TOKENS[index % COLOR_TOKENS.length]})` }}
+              style={{ background: `var(${chartColorToken(index)})` }}
             />
             {s.label}
           </label>
