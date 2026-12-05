@@ -60,8 +60,18 @@ interface Props {
   onSeek?: (elapsedSec: number) => void;
 }
 
-/** 系列の色。global.css の --color-chart-* を順に使う。 */
-const COLOR_TOKENS = ['--color-chart-1', '--color-chart-2', '--color-chart-3', '--color-chart-4'];
+/**
+ * 系列の色。global.css の --color-chart-* を順に使う。
+ * Tailwind はソースに書かれた名前の変数だけを出力するため、名前は組み立てずにそのまま書く。
+ */
+const COLOR_TOKENS = [
+  '--color-chart-1',
+  '--color-chart-2',
+  '--color-chart-3',
+  '--color-chart-4',
+  '--color-chart-5',
+  '--color-chart-6',
+];
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();

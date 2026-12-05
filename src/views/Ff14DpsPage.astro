@@ -10,12 +10,28 @@ import { messages } from '../lib/messages';
 const { locale } = getPageLocale(Astro.url.pathname);
 const t = messages[locale];
 
+// スクウェア・エニックスの著作物利用許諾条件（地域ごと。2026-12-03改定版を確認）
+const TERMS_LINKS = [
+  {
+    region: locale === 'ja' ? '日本' : 'Japan',
+    href: 'https://support.jp.square-enix.com/rule.php?id=5381&la=0&tag=authc',
+  },
+  {
+    region: locale === 'ja' ? '北米' : 'North America',
+    href: 'https://support.na.square-enix.com/rule.php?id=5382&tag=authc',
+  },
+  {
+    region: locale === 'ja' ? '欧州' : 'Europe',
+    href: 'https://support.eu.square-enix.com/rule.php?id=5383&la=2&tag=authc',
+  },
+];
+
 // この展示だけで使う文言
 const copy = {
   ja: {
     lead: '同じ条件で木人を削り切るまでの時間を計り、ジョブごとの単体火力を比べます。時間は録画を自動で解析して求めています。',
     trialNotice:
-      '現在の記録はすべて試験記録です。解析ツールの検証のために録画したもので、装備などの測定条件をそろえていません。ジョブの優劣の比較には使えません。',
+      '現在の記録はすべて試験記録です。解析ツールと撮影条件の確認のために録画したもので、測定条件はまだそろえていません。ジョブの優劣の比較には使えません。',
     comparison: 'ジョブ比較',
     comparisonCaption: 'ジョブごとの最速記録（計測時間の短い順）',
     rank: '順位',
@@ -55,6 +71,10 @@ const copy = {
     status: '扱い',
     note: 'メモ',
     method: '測定方法',
+    rights: '権利表記',
+    rightsNote:
+      'このページは、ファイナルファンタジーXIVのプレイ録画を個人が解析した非営利・非公式のコンテンツです。株式会社スクウェア・エニックスとは関係ありません。ゲームの画像・映像・音声の権利は、株式会社スクウェア・エニックスに帰属します。',
+    terms: '著作物利用許諾条件',
     methodItems: [
       '計測時間は、木人のHP表示が100%を下回った瞬間から、削り切ってリセットされ100%に戻った瞬間まで。',
       'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（精度は約1/60秒）。',
@@ -64,7 +84,7 @@ const copy = {
   en: {
     lead: 'How long does each job take to bring down the same striking dummy under the same conditions? This exhibit compares single-target damage by job. Times are measured automatically from gameplay recordings.',
     trialNotice:
-      'All current records are trial takes. They were recorded to test the analyzer, without standardized gear or other conditions, so they should not be used to rank jobs.',
+      'All current records are trial takes. They were recorded to test the analyzer and the recording setup, before the conditions were standardized, so they should not be used to rank jobs.',
     comparison: 'Job comparison',
     comparisonCaption: 'Fastest record per job, sorted by time',
     rank: 'Rank',
@@ -106,6 +126,10 @@ const copy = {
     status: 'Status',
     note: 'Note',
     method: 'How it is measured',
+    rights: 'Copyright',
+    rightsNote:
+      'This page is a non-commercial, unofficial analysis of FINAL FANTASY XIV gameplay recordings made by an individual, and is not affiliated with SQUARE ENIX CO., LTD. All rights to the game images, footage and audio belong to SQUARE ENIX CO., LTD.',
+    terms: 'Materials Usage License',
     methodItems: [
       "Time runs from the moment the dummy's HP drops below 100% until it is depleted and resets to 100%.",
       'The HP% text and HP bar are read frame by frame from PS5 recordings (about 1/60 s precision).',
@@ -412,6 +436,32 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
       <ul class="text-muted grid max-w-3xl list-disc gap-2 pl-5 text-sm">
         {copy.methodItems.map((item) => (
           <li>{item}</li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="grid gap-3" aria-labelledby="ff14-rights">
+      <h2 id="ff14-rights" class="text-xl font-semibold sm:text-2xl">
+        {copy.rights}
+      </h2>
+      <p class="font-mono text-sm" lang="en">
+        © SQUARE ENIX
+      </p>
+      <p class="text-muted max-w-3xl text-sm">{copy.rightsNote}</p>
+      <ul class="flex flex-wrap gap-x-6 gap-y-2 text-sm">
+        {TERMS_LINKS.map((link) => (
+          <li>
+            <a
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              class="text-accent underline-offset-4 hover:underline"
+            >
+              {locale === 'ja'
+                ? `${copy.terms}（${link.region}）`
+                : `${copy.terms} (${link.region})`}
+            </a>
+          </li>
         ))}
       </ul>
     </section>
