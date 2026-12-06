@@ -1,4 +1,5 @@
 ---
+import { getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { ABOUT_ITEM, NAV_ITEMS } from '../lib/navigation';
 import { getPageLocale, localizedPath } from '../lib/locale';
@@ -6,6 +7,10 @@ import { messages } from '../lib/messages';
 
 const { locale } = getPageLocale(Astro.url.pathname);
 const t = messages[locale];
+const profile = await getEntry('profile', locale);
+if (!profile)
+  throw new Error(`管理人のプロフィール（${locale}）が src/content/profile にありません。`);
+const owner = profile.data;
 
 const roomIcons: Partial<Record<string, string>> = {
   '/footprints/':
@@ -36,7 +41,14 @@ const doorIcon = 'M5 21h14M7 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M14 12h.01';
         <h1 id="room-title" class="room-title font-bold tracking-tight">
           {t.siteName}
         </h1>
-        <div>
+        <div class="owner-card mt-3 grid gap-1.5">
+          <p class="flex items-baseline gap-2.5">
+            <span class="text-muted text-xs font-medium tracking-wider">{t.ownerCardLabel}</span>
+            <span class="font-semibold" lang="en">
+              {owner.name}
+            </span>
+          </p>
+          <p class="text-muted text-sm leading-relaxed">{owner.summary}</p>
           <a
             href={localizedPath(locale, ABOUT_ITEM.href)}
             class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-2 rounded-sm text-sm font-medium transition-colors"
@@ -253,6 +265,18 @@ const doorIcon = 'M5 21h14M7 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M14 12h.01';
     text-align: center;
   }
 
+  .owner-card {
+    justify-self: center;
+    width: 100%;
+    max-width: 22rem;
+    padding: 12px 16px 4px;
+    border: 1px solid var(--shelf-border);
+    border-left: 2px solid color-mix(in srgb, var(--color-warm) 55%, var(--color-surface));
+    border-radius: 6px;
+    background: color-mix(in srgb, var(--color-surface) 70%, transparent);
+    text-align: left;
+  }
+
   .room-title {
     font-size: clamp(1.75rem, 4.5vw, 2.75rem);
     line-height: 1.22;
@@ -345,6 +369,10 @@ const doorIcon = 'M5 21h14M7 21V5a2 2 0 0 1 2-2h6a2 2 0 0 1 2 2v16M14 12h.01';
 
     .room-intro {
       text-align: left;
+    }
+
+    .owner-card {
+      justify-self: start;
     }
   }
 </style>

@@ -18,9 +18,9 @@ export const NAV_ITEMS: readonly NavItem[] = [
   { label: 'アトリエ', subLabel: 'Atelier', href: '/atelier/' },
 ];
 
-/** 展示や記録のエリアとは別に置く、サイトの案内。 */
+/** 展示や記録のエリアとは別に置く、管理人とサイトの紹介。 */
 export const ABOUT_ITEM: NavItem = {
-  label: 'このサイトについて',
+  label: '管理人とおへや',
   subLabel: 'About',
   href: '/about/',
 };

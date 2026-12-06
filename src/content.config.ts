@@ -4,6 +4,7 @@ import { z } from 'astro/zod';
 
 import videoChannelsJson from './content/video-shelf/channels.json';
 import { DPS_CATEGORIES, FF14_JOB_CODES, TAKE_STATUSES } from './lib/ff14Dps';
+import { locales } from './lib/locale';
 import { EFFECT_CATEGORIES } from './lib/kemperEffectCategories';
 import { CHANNEL_ID_PATTERN, VIDEO_ID_PATTERN, VIDEO_KINDS } from './lib/videoShelf';
 import { TIMESTAMP_PATTERN } from './lib/videoPlaylist';
@@ -310,7 +311,63 @@ const ff14Takes = defineCollection({
   }),
 });
 
+const httpsUrl = z
+  .url()
+  .refine((url) => url.startsWith('https://'), 'リンクは https:// で始めてください。');
+
+// 管理人のプロフィール。`id` は表示言語（ja / en）。
+const profile = defineCollection({
+  loader: file('./src/content/profile/profile.json'),
+  schema: z.object({
+    id: z.enum(locales),
+    name: z.string().min(1),
+    // トップの名札に出す一文
+    summary: z.string().min(1),
+    // 「管理人とおへや」ページに出す自己紹介
+    bio: z.string().min(1),
+    // 普段やっていること
+    activities: z.array(z.string().min(1)).default([]),
+    // つくったもの（サイト外で公開しているもの）
+    works: z
+      .array(
+        z.object({
+          name: z.string().min(1),
+          description: z.string().min(1).optional(),
+          url: httpsUrl,
+        }),
+      )
+      .default([]),
+    // 活動しているところ
+    links: z.array(z.object({ label: z.string().min(1), url: httpsUrl })).default([]),
+  }),
+});
+
+// 管理人が遊んできたゲーム。シリーズ単位で、`order` の小さい順に表示する。
+const gameSeries = defineCollection({
+  loader: file('./src/content/profile/games.json'),
+  schema: z.object({
+    id: z.string().regex(SLUG_PATTERN),
+    order: z.number().int(),
+    name: z.string().min(1),
+    nameEn: z.string().min(1),
+    games: z
+      .array(
+        z.object({
+          title: z.string().min(1),
+          // 発売年（遊んだ年ではない）。不明なら null。
+          year: z.number().int().min(1970).max(2100).nullable(),
+          // 「2007〜」のように続いているシリーズ（アーケードなど）
+          ongoing: z.boolean().default(false),
+          platform: z.string().min(1).optional(),
+        }),
+      )
+      .min(1),
+  }),
+});
+
 export const collections = {
+  profile,
+  gameSeries,
   kemperRigs,
   videoCategories,
   videoChannels,
