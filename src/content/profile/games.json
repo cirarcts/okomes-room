@@ -1,0 +1,1152 @@
+[
+  {
+    "id": "mario",
+    "order": 10,
+    "name": "マリオ（アクション・RPG）",
+    "nameEn": "Mario (Action & RPG)",
+    "games": [
+      {
+        "title": "スーパーマリオ64",
+        "year": 1996,
+        "platform": "Wii VC"
+      },
+      {
+        "title": "スーパーマリオアドバンス",
+        "year": 2001,
+        "platform": "GBA"
+      },
+      {
+        "title": "スーパーマリオアドバンス2",
+        "year": 2001,
+        "platform": "GBA"
+      },
+      {
+        "title": "スーパーマリオサンシャイン",
+        "year": 2002,
+        "platform": "GC"
+      },
+      {
+        "title": "スーパーマリオアドバンス4",
+        "year": 2003,
+        "platform": "GBA"
+      },
+      {
+        "title": "スーパーマリオ64DS",
+        "year": 2004,
+        "platform": "DS"
+      },
+      {
+        "title": "ペーパーマリオRPG",
+        "year": 2004,
+        "platform": "GC"
+      },
+      {
+        "title": "マリオ＆ルイージRPG2",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "New スーパーマリオブラザーズ",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "スーパーペーパーマリオ",
+        "year": 2007,
+        "platform": "Wii"
+      },
+      {
+        "title": "スーパーマリオギャラクシー",
+        "year": 2007,
+        "platform": "Wii"
+      },
+      {
+        "title": "New スーパーマリオブラザーズ Wii",
+        "year": 2009,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "mario-kart",
+    "order": 20,
+    "name": "マリオカート",
+    "nameEn": "Mario Kart",
+    "games": [
+      {
+        "title": "マリオカート64",
+        "year": 1996,
+        "platform": "N64"
+      },
+      {
+        "title": "マリオカートアドバンス",
+        "year": 2001,
+        "platform": "GBA"
+      },
+      {
+        "title": "マリオカート ダブルダッシュ!!",
+        "year": 2003,
+        "platform": "GC"
+      },
+      {
+        "title": "マリオカートDS",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "マリオカートWii",
+        "year": 2008,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "mario-party",
+    "order": 30,
+    "name": "マリオパーティ",
+    "nameEn": "Mario Party",
+    "games": [
+      {
+        "title": "マリオパーティ4",
+        "year": 2002,
+        "platform": "GC"
+      },
+      {
+        "title": "マリオパーティ5",
+        "year": 2003,
+        "platform": "GC"
+      },
+      {
+        "title": "マリオパーティ6",
+        "year": 2004,
+        "platform": "GC"
+      },
+      {
+        "title": "マリオパーティ8",
+        "year": 2007,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "mario-sports",
+    "order": 40,
+    "name": "マリオ（スポーツ）",
+    "nameEn": "Mario Sports",
+    "games": [
+      {
+        "title": "マリオテニス64",
+        "year": 2000,
+        "platform": "N64"
+      },
+      {
+        "title": "マリオストライカーズ チャージド",
+        "year": 2007,
+        "platform": "Wii"
+      },
+      {
+        "title": "スーパーマリオスタジアム ファミリーベースボール",
+        "year": 2008,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "luigis-mansion",
+    "order": 50,
+    "name": "ルイージマンション",
+    "nameEn": "Luigi's Mansion",
+    "games": [
+      {
+        "title": "ルイージマンション",
+        "year": 2001,
+        "platform": "GC"
+      }
+    ]
+  },
+  {
+    "id": "wario-ware",
+    "order": 60,
+    "name": "メイド イン ワリオ",
+    "nameEn": "WarioWare",
+    "games": [
+      {
+        "title": "さわるメイド イン ワリオ",
+        "year": 2004,
+        "platform": "DS"
+      },
+      {
+        "title": "おどるメイド イン ワリオ",
+        "year": 2006,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "donkey-kong",
+    "order": 70,
+    "name": "ドンキーコング",
+    "nameEn": "Donkey Kong",
+    "games": [
+      {
+        "title": "ドンキーコング2001",
+        "year": 2001,
+        "platform": "GBC"
+      },
+      {
+        "title": "ドンキーコンガ",
+        "year": 2003,
+        "platform": "GC"
+      },
+      {
+        "title": "ドンキーコンガ2 ヒットソングパレード",
+        "year": 2004,
+        "platform": "GC"
+      },
+      {
+        "title": "Wiiであそぶ ドンキーコングジャングルビート",
+        "year": 2008,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "smash-bros",
+    "order": 80,
+    "name": "大乱闘スマッシュブラザーズ",
+    "nameEn": "Super Smash Bros.",
+    "games": [
+      {
+        "title": "ニンテンドウオールスター！ 大乱闘スマッシュブラザーズ",
+        "year": 1999,
+        "platform": "N64"
+      },
+      {
+        "title": "大乱闘スマッシュブラザーズDX",
+        "year": 2001,
+        "platform": "GC"
+      },
+      {
+        "title": "大乱闘スマッシュブラザーズX",
+        "year": 2008,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "kirby",
+    "order": 90,
+    "name": "星のカービィ",
+    "nameEn": "Kirby",
+    "games": [
+      {
+        "title": "カービィのエアライド",
+        "year": 2003,
+        "platform": "GC"
+      },
+      {
+        "title": "星のカービィ 鏡の大迷宮",
+        "year": 2004,
+        "platform": "GBA"
+      },
+      {
+        "title": "タッチ！カービィ",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "星のカービィ 参上！ドロッチェ団",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "星のカービィ ウルトラスーパーデラックス",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "毛糸のカービィ",
+        "year": 2010,
+        "platform": "Wii"
+      }
+    ]
+  },
+  {
+    "id": "zelda",
+    "order": 100,
+    "name": "ゼルダの伝説",
+    "nameEn": "The Legend of Zelda",
+    "games": [
+      {
+        "title": "ゼルダの伝説 神々のトライフォース",
+        "year": 1991,
+        "platform": "Wii VC"
+      },
+      {
+        "title": "ゼルダの伝説 風のタクト",
+        "year": 2002,
+        "platform": "GC"
+      },
+      {
+        "title": "ゼルダの伝説 夢幻の砂時計",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "ゼルダの伝説 大地の汽笛",
+        "year": 2009,
+        "platform": "DS"
+      }
+    ]
+  },
+  {
+    "id": "pikmin",
+    "order": 110,
+    "name": "ピクミン",
+    "nameEn": "Pikmin",
+    "games": [
+      {
+        "title": "ピクミン",
+        "year": 2001,
+        "platform": "GC"
+      },
+      {
+        "title": "ピクミン2",
+        "year": 2004,
+        "platform": "GC"
+      }
+    ]
+  },
+  {
+    "id": "pokemon",
+    "order": 120,
+    "name": "ポケットモンスター",
+    "nameEn": "Pokémon",
+    "games": [
+      {
+        "title": "ポケットモンスター ルビー",
+        "year": 2002,
+        "platform": "GBA"
+      },
+      {
+        "title": "ポケットモンスター サファイア",
+        "year": 2002,
+        "platform": "GBA"
+      },
+      {
+        "title": "ポケットモンスター ファイアレッド",
+        "year": 2004,
+        "platform": "GBA"
+      },
+      {
+        "title": "ポケットモンスター リーフグリーン",
+        "year": 2004,
+        "platform": "GBA"
+      },
+      {
+        "title": "ポケットモンスター エメラルド",
+        "year": 2004,
+        "platform": "GBA"
+      },
+      {
+        "title": "ポケモンXD 闇の旋風ダーク・ルギア",
+        "year": 2005,
+        "platform": "GC"
+      },
+      {
+        "title": "ポケモン不思議のダンジョン 青の救助隊",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケモンレンジャー",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケットモンスター ダイヤモンド",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケットモンスター パール",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケモン不思議のダンジョン 闇の探検隊",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケットモンスター プラチナ",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケパークWii ～ピカチュウの大冒険～",
+        "year": 2009,
+        "platform": "Wii"
+      },
+      {
+        "title": "ポケットモンスター ブラック",
+        "year": 2010,
+        "platform": "DS"
+      },
+      {
+        "title": "ポケットモンスター ホワイト",
+        "year": 2010,
+        "platform": "DS"
+      }
+    ]
+  },
+  {
+    "id": "dragon-quest",
+    "order": 130,
+    "name": "ドラゴンクエスト",
+    "nameEn": "Dragon Quest",
+    "games": [
+      {
+        "title": "スライムもりもりドラゴンクエスト 衝撃のしっぽ団",
+        "year": 2003,
+        "platform": "GBA"
+      },
+      {
+        "title": "ドラゴンクエストVIII 空と海と大地と呪われし姫君",
+        "year": 2004,
+        "platform": "PS2"
+      },
+      {
+        "title": "スライムもりもりドラゴンクエスト2 大戦車としっぽ団",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "ドラゴンクエストモンスターズ ジョーカー",
+        "year": 2006,
+        "platform": "DS"
+      },
+      {
+        "title": "ドラゴンクエストIV 導かれし者たち",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "ドラゴンクエストソード 仮面の女王と鏡の塔",
+        "year": 2007,
+        "platform": "Wii"
+      },
+      {
+        "title": "ドラゴンクエスト モンスターバトルロードシリーズ",
+        "year": 2007,
+        "ongoing": true,
+        "platform": "AC"
+      },
+      {
+        "title": "ドラゴンクエストV 天空の花嫁",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "ドラゴンクエストモンスターズ ジョーカー2",
+        "year": 2010,
+        "platform": "DS"
+      },
+      {
+        "title": "ドラゴンクエスト モンスターバトルロードビクトリー",
+        "year": 2010,
+        "platform": "Wii"
+      },
+      {
+        "title": "ドラゴンクエストモンスターズ テリーのワンダーランド3D",
+        "year": 2012,
+        "platform": "3DS"
+      },
+      {
+        "title": "ドラゴンクエストモンスターズ2 イルとルカの不思議なふしぎな鍵",
+        "year": 2014,
+        "platform": "3DS"
+      },
+      {
+        "title": "ドラゴンクエスト",
+        "year": null,
+        "platform": "モバイル版"
+      },
+      {
+        "title": "ドラゴンクエストII 悪霊の神々",
+        "year": null,
+        "platform": "モバイル版"
+      }
+    ]
+  },
+  {
+    "id": "final-fantasy",
+    "order": 140,
+    "name": "ファイナルファンタジー（XIV以外）",
+    "nameEn": "Final Fantasy (other than XIV)",
+    "games": [
+      {
+        "title": "ファイナルファンタジータクティクス 獅子戦争",
+        "year": 2007,
+        "platform": "PSP"
+      },
+      {
+        "title": "クライシス コア -ファイナルファンタジーVII-",
+        "year": 2007,
+        "platform": "PSP"
+      },
+      {
+        "title": "ファイナルファンタジーVII リメイク",
+        "year": 2020,
+        "platform": "PS4"
+      },
+      {
+        "title": "クライシス コア -ファイナルファンタジーVII- リユニオン",
+        "year": 2022,
+        "platform": "PS4／PS5"
+      },
+      {
+        "title": "ファイナルファンタジーXVI",
+        "year": 2023,
+        "platform": "PS5"
+      }
+    ]
+  },
+  {
+    "id": "final-fantasy-xiv",
+    "order": 150,
+    "name": "ファイナルファンタジーXIV",
+    "nameEn": "Final Fantasy XIV",
+    "games": [
+      {
+        "title": "ファイナルファンタジーXIV: 新生エオルゼア",
+        "year": 2013
+      },
+      {
+        "title": "ファイナルファンタジーXIV: 蒼天のイシュガルド",
+        "year": 2015
+      },
+      {
+        "title": "ファイナルファンタジーXIV: 紅蓮のリベレーター",
+        "year": 2017
+      },
+      {
+        "title": "ファイナルファンタジーXIV: 漆黒のヴィランズ",
+        "year": 2019
+      },
+      {
+        "title": "ファイナルファンタジーXIV: 暁月のフィナーレ",
+        "year": 2021
+      },
+      {
+        "title": "ファイナルファンタジーXIV: 黄金のレガシー",
+        "year": 2024
+      }
+    ]
+  },
+  {
+    "id": "monster-hunter",
+    "order": 160,
+    "name": "モンスターハンター",
+    "nameEn": "Monster Hunter",
+    "games": [
+      {
+        "title": "モンスターハンターポータブル",
+        "year": 2005,
+        "platform": "PSP"
+      },
+      {
+        "title": "モンスターハンターポータブル 2nd",
+        "year": 2007,
+        "platform": "PSP"
+      },
+      {
+        "title": "モンスターハンターポータブル 2nd G",
+        "year": 2008,
+        "platform": "PSP"
+      },
+      {
+        "title": "モンスターハンター3（トライ）",
+        "year": 2009,
+        "platform": "Wii"
+      },
+      {
+        "title": "モンハン日記 ぽかぽかアイルー村",
+        "year": 2010,
+        "platform": "PSP"
+      },
+      {
+        "title": "モンスターハンターポータブル 3rd",
+        "year": 2010,
+        "platform": "PSP"
+      },
+      {
+        "title": "モンスターハンター3（トライ）G",
+        "year": 2011,
+        "platform": "3DS"
+      },
+      {
+        "title": "モンスターハンター4",
+        "year": 2013,
+        "platform": "3DS"
+      },
+      {
+        "title": "モンスターハンター：ワールド",
+        "year": 2018,
+        "platform": "PS4"
+      },
+      {
+        "title": "モンスターハンターワールド：アイスボーン",
+        "year": 2019,
+        "platform": "PS4"
+      },
+      {
+        "title": "モンスターハンターライズ",
+        "year": 2021,
+        "platform": "Switch"
+      },
+      {
+        "title": "モンスターハンターライズ：サンブレイク",
+        "year": 2022,
+        "platform": "Switch"
+      },
+      {
+        "title": "モンスターハンターワイルズ",
+        "year": 2025,
+        "platform": "PS5"
+      }
+    ]
+  },
+  {
+    "id": "god-eater",
+    "order": 170,
+    "name": "GOD EATER",
+    "nameEn": "GOD EATER",
+    "games": [
+      {
+        "title": "GOD EATER",
+        "year": 2010,
+        "platform": "PSP"
+      },
+      {
+        "title": "GOD EATER BURST",
+        "year": 2010,
+        "platform": "PSP"
+      },
+      {
+        "title": "GOD EATER 2",
+        "year": 2013,
+        "platform": "PSP"
+      }
+    ]
+  },
+  {
+    "id": "gran-turismo",
+    "order": 180,
+    "name": "グランツーリスモ",
+    "nameEn": "Gran Turismo",
+    "games": [
+      {
+        "title": "グランツーリスモ3 A-spec",
+        "year": 2001,
+        "platform": "PS2"
+      },
+      {
+        "title": "グランツーリスモ5 プロローグ",
+        "year": 2007,
+        "platform": "PS3"
+      },
+      {
+        "title": "グランツーリスモ",
+        "year": 2009,
+        "platform": "PSP"
+      },
+      {
+        "title": "グランツーリスモ5",
+        "year": 2010,
+        "platform": "PS3"
+      },
+      {
+        "title": "グランツーリスモSPORT",
+        "year": 2017,
+        "platform": "PS4"
+      },
+      {
+        "title": "グランツーリスモ7",
+        "year": 2022,
+        "platform": "PS5"
+      }
+    ]
+  },
+  {
+    "id": "arcade-racing",
+    "order": 190,
+    "name": "頭文字D・湾岸ミッドナイト・その他レース",
+    "nameEn": "Initial D, Wangan Midnight & other racing",
+    "games": [
+      {
+        "title": "アドバンスGTA",
+        "year": 2001,
+        "platform": "GBA"
+      },
+      {
+        "title": "頭文字D Arcade Stageシリーズ",
+        "year": 2002,
+        "ongoing": true,
+        "platform": "AC"
+      },
+      {
+        "title": "頭文字D Special Stage",
+        "year": 2003,
+        "platform": "PS2"
+      },
+      {
+        "title": "湾岸ミッドナイト MAXIMUM TUNEシリーズ",
+        "year": 2004,
+        "ongoing": true,
+        "platform": "AC"
+      }
+    ]
+  },
+  {
+    "id": "dynasty-warriors",
+    "order": 200,
+    "name": "真・三國無双",
+    "nameEn": "Dynasty Warriors",
+    "games": [
+      {
+        "title": "真・三國無双2",
+        "year": 2001,
+        "platform": "PS2"
+      },
+      {
+        "title": "真・三國無双3",
+        "year": 2003,
+        "platform": "PS2"
+      },
+      {
+        "title": "真・三國無双4",
+        "year": 2005,
+        "platform": "PS2"
+      },
+      {
+        "title": "真・三國無双4 猛将伝",
+        "year": 2005,
+        "platform": "PS2"
+      },
+      {
+        "title": "真・三國無双DS ファイターズバトル",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "真・三國無双5",
+        "year": 2007,
+        "platform": "PS3"
+      },
+      {
+        "title": "真・三國無双7",
+        "year": 2013,
+        "platform": "PS3"
+      }
+    ]
+  },
+  {
+    "id": "samurai-warriors",
+    "order": 210,
+    "name": "戦国無双",
+    "nameEn": "Samurai Warriors",
+    "games": [
+      {
+        "title": "戦国無双",
+        "year": 2004,
+        "platform": "PS2"
+      },
+      {
+        "title": "戦国無双 Chronicle",
+        "year": 2011,
+        "platform": "3DS"
+      }
+    ]
+  },
+  {
+    "id": "warriors-orochi",
+    "order": 220,
+    "name": "無双OROCHI",
+    "nameEn": "Warriors Orochi",
+    "games": [
+      {
+        "title": "無双OROCHI",
+        "year": 2007,
+        "platform": "PS2"
+      },
+      {
+        "title": "無双OROCHI 魔王再臨",
+        "year": 2008,
+        "platform": "PS2"
+      }
+    ]
+  },
+  {
+    "id": "gundam-musou",
+    "order": 230,
+    "name": "ガンダム無双",
+    "nameEn": "Dynasty Warriors: Gundam",
+    "games": [
+      {
+        "title": "ガンダム無双",
+        "year": 2007,
+        "platform": "PS3"
+      },
+      {
+        "title": "ガンダム無双2",
+        "year": 2008,
+        "platform": "PS3"
+      },
+      {
+        "title": "ガンダム無双3",
+        "year": 2010,
+        "platform": "PS3"
+      }
+    ]
+  },
+  {
+    "id": "hokuto-musou",
+    "order": 240,
+    "name": "北斗無双",
+    "nameEn": "Fist of the North Star Musou",
+    "games": [
+      {
+        "title": "北斗無双",
+        "year": 2010,
+        "platform": "PS3"
+      },
+      {
+        "title": "真・北斗無双",
+        "year": 2012,
+        "platform": "PS3"
+      }
+    ]
+  },
+  {
+    "id": "sd-gundam",
+    "order": 250,
+    "name": "SDガンダム",
+    "nameEn": "SD Gundam",
+    "games": [
+      {
+        "title": "SDガンダム GジェネレーションDS",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "SDガンダム SCADHAMMERS",
+        "year": 2006,
+        "platform": "Wii"
+      },
+      {
+        "title": "SDガンダム Gジェネレーション クロスドライブ",
+        "year": 2007,
+        "platform": "DS"
+      }
+    ]
+  },
+  {
+    "id": "dragon-ball",
+    "order": 260,
+    "name": "ドラゴンボール",
+    "nameEn": "Dragon Ball",
+    "games": [
+      {
+        "title": "ドラゴンボールZ3",
+        "year": 2005,
+        "platform": "PS2"
+      },
+      {
+        "title": "ドラゴンボールZ Sparking!",
+        "year": 2005,
+        "platform": "PS2"
+      },
+      {
+        "title": "ドラゴンボールZ Sparking! METEOR",
+        "year": 2007,
+        "platform": "PS2"
+      },
+      {
+        "title": "ドラゴンボールZ インフィニットワールド",
+        "year": 2008,
+        "platform": "PS2"
+      }
+    ]
+  },
+  {
+    "id": "taiko",
+    "order": 270,
+    "name": "太鼓の達人",
+    "nameEn": "Taiko no Tatsujin",
+    "games": [
+      {
+        "title": "太鼓の達人シリーズ",
+        "year": 2001,
+        "ongoing": true,
+        "platform": "AC"
+      },
+      {
+        "title": "太鼓の達人 あっぱれ三代目",
+        "year": 2003,
+        "platform": "PS2"
+      },
+      {
+        "title": "太鼓の達人 ゴー！ゴー！五代目",
+        "year": 2004,
+        "platform": "PS2"
+      },
+      {
+        "title": "太鼓の達人 ドカッ！と大盛り七代目",
+        "year": 2006,
+        "platform": "PS2"
+      },
+      {
+        "title": "太鼓の達人DS タッチでドコドン！",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "太鼓の達人Wii ドドーンと2代目！",
+        "year": 2009,
+        "platform": "Wii"
+      },
+      {
+        "title": "太鼓の達人 ぽ～たぶるDX",
+        "year": 2011,
+        "platform": "PSP"
+      }
+    ]
+  },
+  {
+    "id": "love-live",
+    "order": 280,
+    "name": "ラブライブ！",
+    "nameEn": "Love Live!",
+    "games": [
+      {
+        "title": "ラブライブ！スクールアイドルフェスティバル",
+        "year": 2013,
+        "platform": "スマートフォン"
+      },
+      {
+        "title": "ラブライブ！スクールアイドルフェスティバル ～after school ACTIVITY～",
+        "year": 2016,
+        "platform": "AC"
+      }
+    ]
+  },
+  {
+    "id": "other-rhythm",
+    "order": 290,
+    "name": "その他の音楽ゲーム",
+    "nameEn": "Other rhythm games",
+    "games": [
+      {
+        "title": "リズム天国ゴールド",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "初音ミク -Project DIVA- F",
+        "year": 2013,
+        "platform": "PS3"
+      }
+    ]
+  },
+  {
+    "id": "metal-gear",
+    "order": 300,
+    "name": "メタルギア",
+    "nameEn": "Metal Gear",
+    "games": [
+      {
+        "title": "メタルギア ソリッド ピースウォーカー",
+        "year": 2010,
+        "platform": "PSP"
+      },
+      {
+        "title": "メタルギア ライジング リベンジェンス",
+        "year": 2013,
+        "platform": "PS3"
+      }
+    ]
+  },
+  {
+    "id": "ape-escape",
+    "order": 310,
+    "name": "サルゲッチュ",
+    "nameEn": "Ape Escape",
+    "games": [
+      {
+        "title": "サルゲッチュ2",
+        "year": 2002,
+        "platform": "PS2"
+      },
+      {
+        "title": "サルゲッチュ ピポサルレーサー",
+        "year": 2006,
+        "platform": "PSP"
+      }
+    ]
+  },
+  {
+    "id": "little-battlers",
+    "order": 320,
+    "name": "ダンボール戦機",
+    "nameEn": "Little Battlers eXperience",
+    "games": [
+      {
+        "title": "ダンボール戦機",
+        "year": 2011,
+        "platform": "PSP"
+      },
+      {
+        "title": "ダンボール戦機 ブースト",
+        "year": 2011,
+        "platform": "PSP"
+      }
+    ]
+  },
+  {
+    "id": "fantasy-life",
+    "order": 330,
+    "name": "ファンタジーライフ",
+    "nameEn": "Fantasy Life",
+    "games": [
+      {
+        "title": "ファンタジーライフ",
+        "year": 2012,
+        "platform": "3DS"
+      },
+      {
+        "title": "ファンタジーライフｉ グルグルの竜と時をぬすむ少女",
+        "year": 2025,
+        "platform": "PS5"
+      }
+    ]
+  },
+  {
+    "id": "others",
+    "order": 340,
+    "name": "その他の作品",
+    "nameEn": "Other games",
+    "games": [
+      {
+        "title": "クラッシュ・バンディクー",
+        "year": 1996,
+        "platform": "PS"
+      },
+      {
+        "title": "雷電DX",
+        "year": 1997,
+        "platform": "PS"
+      },
+      {
+        "title": "スターフォックス アサルト",
+        "year": 2005,
+        "platform": "GC"
+      },
+      {
+        "title": "脳を鍛える大人のDSトレーニング",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "やわらかあたま塾",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "たまごっちのプチプチおみせっち",
+        "year": 2005,
+        "platform": "DS"
+      },
+      {
+        "title": "ラチェット＆クランク4th ギリギリ銀河のギガバトル",
+        "year": 2005,
+        "platform": "PS2"
+      },
+      {
+        "title": "はじめてのWii",
+        "year": 2006,
+        "platform": "Wii"
+      },
+      {
+        "title": "Wii Sports",
+        "year": 2006,
+        "platform": "Wii"
+      },
+      {
+        "title": "ファイアーエムブレム 暁の女神",
+        "year": 2007,
+        "platform": "Wii"
+      },
+      {
+        "title": "グランド・セフト・オート・バイスシティ・ストーリーズ",
+        "year": 2007,
+        "platform": "PSP"
+      },
+      {
+        "title": "流星のロックマン2 ベルセルク×ダイナソー",
+        "year": 2007,
+        "platform": "DS"
+      },
+      {
+        "title": "ルーンファクトリー2",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "ぼくらはカセキホリダー",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "伝説のスタフィー たいけつ！ダイール海賊団",
+        "year": 2008,
+        "platform": "DS"
+      },
+      {
+        "title": "みんなのスッキリ",
+        "year": 2009,
+        "platform": "PSP"
+      },
+      {
+        "title": "Minecraft",
+        "year": 2011,
+        "platform": "PS4／PS5"
+      },
+      {
+        "title": "パズル＆ドラゴンズ",
+        "year": 2012,
+        "platform": "スマートフォン"
+      },
+      {
+        "title": "モンスターストライク",
+        "year": 2013,
+        "platform": "スマートフォン"
+      },
+      {
+        "title": "Shadowverse",
+        "year": 2016,
+        "platform": "スマートフォン"
+      },
+      {
+        "title": "Apex Legends",
+        "year": 2019,
+        "platform": "PS4"
+      },
+      {
+        "title": "PSO2 ニュージェネシス",
+        "year": 2021,
+        "platform": "PS5"
+      }
+    ]
+  }
+]

@@ -1,4 +1,5 @@
 ---
+import { getCollection, getEntry } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
@@ -7,6 +8,21 @@ import { ABOUT_ITEM } from '../lib/navigation';
 const { locale } = getPageLocale(Astro.url.pathname);
 const t = messages[locale];
 const title = locale === 'ja' ? ABOUT_ITEM.label : ABOUT_ITEM.subLabel;
+const profile = await getEntry('profile', locale);
+if (!profile)
+  throw new Error(`管理人のプロフィール（${locale}）が src/content/profile にありません。`);
+const owner = profile.data;
+const gameSeries = (await getCollection('gameSeries'))
+  .map(({ data }) => data)
+  .sort((a, b) => a.order - b.order);
+const gameCount = gameSeries.reduce((sum, series) => sum + series.games.length, 0);
+// 機種名は日本語で記録しているため、英語版で日本語のままにしたくないものだけ置き換える
+const PLATFORM_LABELS_EN: Partial<Record<string, string>> = {
+  スマートフォン: 'Smartphone',
+  モバイル版: 'Mobile',
+};
+const platformLabel = (platform: string) =>
+  locale === 'en' ? (PLATFORM_LABELS_EN[platform] ?? platform) : platform;
 const exhibits = [
   {
     href: '/exhibits/kemper/',
@@ -32,12 +48,136 @@ const exhibits = [
         </p>
       )}
       <h1 class="text-3xl font-bold sm:text-4xl">{title}</h1>
+    </header>
+
+    <section class="mt-8 grid gap-5" aria-labelledby="about-owner">
+      <div class="grid gap-1">
+        <h2 id="about-owner" class="text-muted text-sm font-medium tracking-wider">
+          {t.aboutOwner}
+        </h2>
+        <p class="text-2xl font-bold" lang="en">
+          {owner.name}
+        </p>
+      </div>
+      <div class="grid gap-2">
+        <p class="text-warm font-semibold">{owner.summary}</p>
+        <p class="text-fg max-w-prose leading-relaxed">{owner.bio}</p>
+      </div>
+
+      {owner.activities.length > 0 && (
+        <div class="grid gap-2">
+          <h3 class="text-muted text-sm font-medium">{t.ownerActivities}</h3>
+          <ul class="flex flex-wrap gap-2">
+            {owner.activities.map((activity) => (
+              <li class="border-muted/30 bg-surface rounded-full border px-3 py-1 text-sm">
+                {activity}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {owner.works.length > 0 && (
+        <div class="grid gap-2">
+          <h3 class="text-muted text-sm font-medium">{t.ownerMadeThings}</h3>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {owner.works.map((work) => (
+              <li>
+                <a
+                  href={work.url}
+                  rel="noopener noreferrer"
+                  class="border-muted/25 bg-surface hover:border-accent/60 hover:bg-subtle grid h-full content-start gap-1 rounded-lg border p-4 transition-colors"
+                >
+                  <span class="text-accent flex items-baseline justify-between gap-3 font-semibold">
+                    <span lang="ja">{work.name}</span>
+                    <span aria-hidden="true">↗</span>
+                  </span>
+                  {work.description && (
+                    <span class="text-muted text-sm leading-relaxed">{work.description}</span>
+                  )}
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
+      {owner.links.length > 0 && (
+        <div class="grid gap-2">
+          <h3 class="text-muted text-sm font-medium">{t.ownerLinks}</h3>
+          <ul class="flex flex-wrap gap-x-5 gap-y-1">
+            {owner.links.map((link) => (
+              <li>
+                <a
+                  href={link.url}
+                  rel="me noopener noreferrer"
+                  class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium underline underline-offset-4 transition-colors"
+                >
+                  {link.label}
+                  <span aria-hidden="true">↗</span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </section>
+
+    <section class="border-muted/25 mt-10 grid gap-4 border-t pt-8" aria-labelledby="about-games">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h2 id="about-games" class="text-xl font-semibold">
+          {t.gamesTitle}
+        </h2>
+        <p class="text-muted font-mono text-sm">
+          {gameCount} {t.gamesCountUnit} / {gameSeries.length} {t.gamesSeriesUnit}
+        </p>
+      </div>
+      <p class="text-muted text-sm">{t.gamesNote}</p>
+      <ul class="grid items-start gap-2 sm:grid-cols-2">
+        {gameSeries.map((series) => (
+          <li>
+            <details class="border-muted/25 bg-surface open:border-muted/40 rounded-lg border">
+              <summary class="hover:text-accent flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-4 py-2 transition-colors">
+                <span class="font-medium" lang={locale}>
+                  {locale === 'ja' ? series.name : series.nameEn}
+                </span>
+                <span class="text-muted font-mono text-xs">{series.games.length}</span>
+              </summary>
+              <ol class="border-muted/20 grid gap-2 border-t px-4 py-3" lang="ja">
+                {series.games.map((game) => (
+                  <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2 text-sm leading-snug">
+                    <span class="text-muted font-mono text-xs leading-5">
+                      {game.year === null
+                        ? t.yearUnknown
+                        : `${game.year}${game.ongoing ? '〜' : ''}`}
+                    </span>
+                    <span>
+                      {game.title}
+                      {game.platform && (
+                        <span class="text-muted ml-1.5 text-xs whitespace-nowrap">
+                          {platformLabel(game.platform)}
+                        </span>
+                      )}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            </details>
+          </li>
+        ))}
+      </ul>
+    </section>
+
+    <section class="border-muted/25 mt-10 grid gap-4 border-t pt-8" aria-labelledby="about-room">
+      <h2 id="about-room" class="text-xl font-semibold">
+        {t.aboutRoom}
+      </h2>
       <p class="text-fg max-w-prose text-lg leading-relaxed">{t.siteDescription}</p>
       <div class="grid gap-2">
         <p class="text-warm font-semibold">{t.tagline}</p>
         <p class="text-muted max-w-prose leading-relaxed">{t.aboutIntro}</p>
       </div>
-    </header>
+    </section>
 
     <section class="border-muted/25 mt-10 border-t pt-8" aria-labelledby="about-exhibits">
       <h2 id="about-exhibits" class="mb-4 text-xl font-semibold">

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "ja",
+    "name": "okome",
+    "summary": "音楽やったりゲームの検証やなんかいろいろつくったりします。",
+    "bio": "ギターの音作りを詰めたり、ゲームの数字を測ってみたり、気になったことはとりあえず手を動かして確かめたくなるタイプです。このおへやには、そうして集めた記録や作ったものを並べています。",
+    "activities": ["音楽（ギターを弾く・NEUTRINOなど）", "開発（プログラミング）", "ゲーム"],
+    "works": [
+      {
+        "name": "おかねNote.",
+        "description": "家計簿Webアプリ",
+        "url": "https://money-note-757428627788.asia-south1.run.app/"
+      }
+    ],
+    "links": [
+      {
+        "label": "YouTube（cir*）",
+        "url": "https://www.youtube.com/channel/UCfwV2t6PYQ--dknV_XfpUWw"
+      },
+      {
+        "label": "GitHub（cirarcts）",
+        "url": "https://github.com/cirarcts"
+      }
+    ]
+  },
+  {
+    "id": "en",
+    "name": "okome",
+    "summary": "I make music, test things in games, and build all sorts of stuff.",
+    "bio": "I dial in guitar tones, measure numbers in games, and generally want to try things with my own hands whenever something catches my interest. This room is where I keep the notes and projects that come out of it.",
+    "activities": ["Music (guitar, NEUTRINO, and more)", "Development (programming)", "Games"],
+    "works": [
+      {
+        "name": "おかねNote.",
+        "description": "A household budgeting web app (Japanese)",
+        "url": "https://money-note-757428627788.asia-south1.run.app/"
+      }
+    ],
+    "links": [
+      {
+        "label": "YouTube (cir*)",
+        "url": "https://www.youtube.com/channel/UCfwV2t6PYQ--dknV_XfpUWw"
+      },
+      {
+        "label": "GitHub (cirarcts)",
+        "url": "https://github.com/cirarcts"
+      }
+    ]
+  }
+]

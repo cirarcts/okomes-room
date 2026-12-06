@@ -1,5 +1,23 @@
 # コンテンツ
 
+## 管理人のプロフィール
+
+トップの名札と「管理人とおへや」ページに出す管理人の紹介は [src/content/profile/profile.json](../src/content/profile/profile.json) で管理します。表示言語ごとに1件ずつ記録し、`id` に `ja` または `en` を指定します。両方の言語がないとビルドが失敗します。
+
+- `name` は表示名、`summary` はトップの名札に出す一文、`bio` は紹介ページの自己紹介です。
+- `activities` は普段やっていることの一覧です。紹介ページに丸い札で並べます。
+- `works` はサイトの外で公開しているつくったものです。`name`、任意の `description`、`url` を持ち、紹介ページにカードで並べます。
+- `links` は活動先へのリンクで、`label`（表示名）と `url` を持ちます。URLは `https://` で始まるものだけ指定できます。
+- 公開してよい情報だけを書きます（[security.md](security.md)）。
+
+### 遊んできたゲーム
+
+紹介ページの「遊んできたゲーム」は [src/content/profile/games.json](../src/content/profile/games.json) で管理します。シリーズごとに1件で、`order` の小さい順に表示します（間に追加しやすいよう10刻みで振っています）。作品数とシリーズ数は自動で数えます。
+
+- `id` はシリーズの固定slug（英小文字・数字・ハイフン）、`order` は表示順、`name` は日本語名、`nameEn` は英語名です。
+- `games` に作品を並べます。`title` は作品名（日本語のまま英語版でも表示）、`year` は発売年で、不明なら `null` にします。アーケードのように続いているシリーズは `ongoing: true` を付けると「2007〜」と表示します。
+- `platform` は任意の機種名です。`スマートフォン` と `モバイル版` は英語版で英語に置き換えます。
+
 ## Kemper Rig Viewer
 
 Rigの表示データは [src/content/kemper-rigs](../src/content/kemper-rigs) に1件ずつJSONで保存します。[Content Collectionのスキーマ](../src/content.config.ts) がビルド時に各ファイルを検証します。
