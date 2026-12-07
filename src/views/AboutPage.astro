@@ -16,6 +16,33 @@ const gameSeries = (await getCollection('gameSeries'))
   .map(({ data }) => data)
   .sort((a, b) => a.order - b.order);
 const gameCount = gameSeries.reduce((sum, series) => sum + series.games.length, 0);
+const seriesById = new Map(gameSeries.map((series) => [series.id, series]));
+const seriesName = (series: (typeof gameSeries)[number]) =>
+  locale === 'ja' ? series.name : series.nameEn;
+const gameConnections = (await getCollection('gameConnections'))
+  .map(({ data }) => ({
+    id: data.id,
+    order: data.order,
+    hobby: locale === 'ja' ? data.hobby : data.hobbyEn,
+    text: locale === 'ja' ? data.text : data.textEn,
+    href: data.href,
+    series: data.series.map(({ id }) => {
+      const series = seriesById.get(id);
+      if (!series) throw new Error(`ゲームのシリーズ ${id} が games.json にありません。`);
+      return series;
+    }),
+  }))
+  .sort((a, b) => a.order - b.order);
+// 一覧の各シリーズに、つながりの一言を添えるための対応表
+const connectionBySeries = new Map<string, (typeof gameConnections)[number]>();
+for (const connection of gameConnections) {
+  for (const series of connection.series) {
+    if (connectionBySeries.has(series.id)) {
+      throw new Error(`ゲームのシリーズ ${series.id} が複数のつながりに含まれています。`);
+    }
+    connectionBySeries.set(series.id, connection);
+  }
+}
 // 機種名は日本語で記録しているため、英語版で日本語のままにしたくないものだけ置き換える
 const PLATFORM_LABELS_EN: Partial<Record<string, string>> = {
   スマートフォン: 'Smartphone',
@@ -132,39 +159,93 @@ const exhibits = [
           {gameCount} {t.gamesCountUnit} / {gameSeries.length} {t.gamesSeriesUnit}
         </p>
       </div>
+
+      {gameConnections.length > 0 && (
+        <div class="grid gap-3">
+          <h3 class="text-warm text-sm font-medium">{t.gameConnectionsTitle}</h3>
+          <ul class="grid gap-3 sm:grid-cols-2">
+            {gameConnections.map((connection) => (
+              <li class="connection-card grid content-start gap-2 rounded-lg p-4">
+                <p class="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold">
+                  <span>
+                    {connection.series.map(seriesName).join(locale === 'ja' ? '・' : ', ')}
+                  </span>
+                  <span class="text-warm" aria-hidden="true">
+                    →
+                  </span>
+                  <span class="sr-only">:</span>
+                  <span class="text-warm">{connection.hobby}</span>
+                </p>
+                <p class="text-muted text-sm leading-relaxed">{connection.text}</p>
+                {connection.href && (
+                  <a
+                    href={localizedPath(locale, connection.href)}
+                    class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-2 justify-self-start rounded-sm text-sm font-medium transition-colors"
+                  >
+                    <span class="underline underline-offset-4">{t.gameConnectionLink}</span>
+                    <span aria-hidden="true">→</span>
+                  </a>
+                )}
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+
       <p class="text-muted text-sm">{t.gamesNote}</p>
       <ul class="grid items-start gap-2 sm:grid-cols-2">
-        {gameSeries.map((series) => (
-          <li>
-            <details class="border-muted/25 bg-surface open:border-muted/40 rounded-lg border">
-              <summary class="hover:text-accent flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-4 py-2 transition-colors">
-                <span class="font-medium" lang={locale}>
-                  {locale === 'ja' ? series.name : series.nameEn}
-                </span>
-                <span class="text-muted font-mono text-xs">{series.games.length}</span>
-              </summary>
-              <ol class="border-muted/20 grid gap-2 border-t px-4 py-3" lang="ja">
-                {series.games.map((game) => (
-                  <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2 text-sm leading-snug">
-                    <span class="text-muted font-mono text-xs leading-5">
-                      {game.year === null
-                        ? t.yearUnknown
-                        : `${game.year}${game.ongoing ? '〜' : ''}`}
-                    </span>
-                    <span>
-                      {game.title}
-                      {game.platform && (
-                        <span class="text-muted ml-1.5 text-xs whitespace-nowrap">
-                          {platformLabel(game.platform)}
-                        </span>
-                      )}
-                    </span>
-                  </li>
-                ))}
-              </ol>
-            </details>
-          </li>
-        ))}
+        {gameSeries.map((series) => {
+          const connection = connectionBySeries.get(series.id);
+          return (
+            <li>
+              <details
+                class:list={[
+                  'bg-surface open:border-muted/40 rounded-lg border',
+                  connection ? 'border-warm/40' : 'border-muted/25',
+                ]}
+              >
+                <summary class="hover:text-accent flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-4 py-2 transition-colors">
+                  <span class="flex min-w-0 flex-wrap items-baseline gap-x-2" lang={locale}>
+                    <span class="font-medium">{seriesName(series)}</span>
+                    {connection && (
+                      <span class="text-warm text-xs">
+                        <span aria-hidden="true">◆ </span>
+                        {t.gameConnectionMark}
+                      </span>
+                    )}
+                  </span>
+                  <span class="text-muted font-mono text-xs">{series.games.length}</span>
+                </summary>
+                {connection && (
+                  <p class="border-warm/60 text-muted mx-4 mb-3 border-l-2 pl-3 text-sm leading-relaxed">
+                    <span class="text-warm font-medium">→ {connection.hobby}</span>
+                    <br />
+                    {connection.text}
+                  </p>
+                )}
+                <ol class="border-muted/20 grid gap-2 border-t px-4 py-3" lang="ja">
+                  {series.games.map((game) => (
+                    <li class="grid grid-cols-[3.25rem_minmax(0,1fr)] gap-2 text-sm leading-snug">
+                      <span class="text-muted font-mono text-xs leading-5">
+                        {game.year === null
+                          ? t.yearUnknown
+                          : `${game.year}${game.ongoing ? '〜' : ''}`}
+                      </span>
+                      <span>
+                        {game.title}
+                        {game.platform && (
+                          <span class="text-muted ml-1.5 text-xs whitespace-nowrap">
+                            {platformLabel(game.platform)}
+                          </span>
+                        )}
+                      </span>
+                    </li>
+                  ))}
+                </ol>
+              </details>
+            </li>
+          );
+        })}
       </ul>
     </section>
 
@@ -202,3 +283,17 @@ const exhibits = [
     </section>
   </div>
 </BaseLayout>
+
+<style>
+  .connection-card {
+    border: 1px solid color-mix(in srgb, var(--color-warm) 35%, var(--color-surface));
+    border-left-width: 2px;
+    border-left-color: color-mix(in srgb, var(--color-warm) 65%, var(--color-surface));
+    background: linear-gradient(
+        120deg,
+        color-mix(in srgb, var(--color-warm) 7%, transparent),
+        transparent 60%
+      )
+      var(--color-surface);
+  }
+</style>

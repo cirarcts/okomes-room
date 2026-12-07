@@ -1,0 +1,41 @@
+[
+  {
+    "id": "ff14-dps",
+    "order": 10,
+    "series": ["final-fantasy-xiv"],
+    "hobby": "DPSの検証",
+    "hobbyEn": "DPS testing",
+    "text": "今も遊び続けていて、木人でDPSを測って録画から数字を読み取る検証をしています。",
+    "textEn": "I still play it, and I measure DPS on the striking dummy and read the numbers from recordings.",
+    "href": "/exhibits/ff14-dps/"
+  },
+  {
+    "id": "motorsport",
+    "order": 20,
+    "series": ["gran-turismo", "arcade-racing"],
+    "hobby": "モータースポーツ観戦",
+    "hobbyEn": "Watching motorsport",
+    "text": "レースゲームで覚えた車やコースへの興味が、WECなど実際のレース観戦につながっています。",
+    "textEn": "The cars and circuits I got to know in racing games led me to watch real races such as the WEC.",
+    "href": "/exhibits/video-shelf/"
+  },
+  {
+    "id": "music",
+    "order": 30,
+    "series": ["taiko", "love-live", "other-rhythm"],
+    "hobby": "音楽",
+    "hobbyEn": "Music",
+    "text": "リズムゲームで音楽に触れ続けたことが、ギターやNEUTRINOでの音楽づくりにつながっています。",
+    "textEn": "Years of rhythm games kept me close to music, which led to playing guitar and making songs with NEUTRINO.",
+    "href": "/exhibits/kemper/"
+  },
+  {
+    "id": "monster-hunter",
+    "order": 40,
+    "series": ["monster-hunter"],
+    "hobby": "今も遊んでいるゲーム",
+    "hobbyEn": "Still playing",
+    "text": "ポータブルからワイルズまで、新作が出るたびに遊び続けています。",
+    "textEn": "From the Portable games to Wilds, I have played every new release."
+  }
+]
