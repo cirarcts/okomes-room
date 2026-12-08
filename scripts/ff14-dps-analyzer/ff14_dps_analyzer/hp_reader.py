@@ -31,11 +31,16 @@ BAR_X0, BAR_X1 = 825, 1170
 
 # バーの「残っているHP」の色（明るいピンク）と「削れた部分」の色（暗い赤）
 FILLED_MIN_R, FILLED_MIN_G = 170, 120
-EMPTY_R_RANGE, EMPTY_MAX_G = (55, 110), 45
+# H.264（NVEnc）の録画では削れた部分がやや暗く出る（R 46〜67）ため、下限を40にする
+EMPTY_R_RANGE, EMPTY_MAX_G = (40, 110), 45
 # バーの列のうち、この割合がどちらかの色ならバーが表示されているとみなす
 BAR_PRESENT_RATIO = 0.9
 # この割合以上ならHP満タン（%の文字の代わりに「Lv100」が表示される）
 FULL_FRACTION = 0.995
+# リセットとみなすのは、HPがこの割合を下回った後の満タンだけ。
+# H.264の録画では戦闘の序盤にバーの値が満タン付近で揺れる（99.4%↔99.7%）ため、それをリセットと誤認しない。
+# 木人は削り切ったときにリセットされるので、測定では必ずこの割合を下回る。
+RESET_ARMED_FRACTION = 0.5
 # 数字の照合の信頼度（正規化相互相関）の下限
 MIN_CONFIDENCE = 0.6
 # バーは減少アニメーションで%表示より遅れるため、%表示がバーを超えることはない。
@@ -133,17 +138,22 @@ def detect_fight(fraction: NDArray[np.float64]) -> tuple[int, int]:
 
     バーが見えないフレーム（NaN）は、減っているとも満タンとも判定しない。
     エフェクトなどでバーが一瞬隠れても、リセットと誤認しないため。
+    リセットは、HPが RESET_ARMED_FRACTION を下回った後に満タンへ戻ったフレームとする。
     """
     observed = ~np.isnan(fraction)
     damaged = np.flatnonzero(observed & (fraction < FULL_FRACTION))
     if damaged.size == 0:
         raise ValueError("HPが減った区間が見つかりません")
     start = int(damaged[0])
+    low = np.flatnonzero(observed & (fraction < RESET_ARMED_FRACTION))
+    if low.size == 0:
+        raise ValueError("HPのリセット（100%への復帰）が見つかりません（HPが半分を下回っていません）")
+    armed = int(low[0])
     full = observed & (fraction >= FULL_FRACTION)
-    after = np.flatnonzero(full[start:])
+    after = np.flatnonzero(full[armed:])
     if after.size == 0:
         raise ValueError("HPのリセット（100%への復帰）が見つかりません")
-    return start, start + int(after[0])
+    return start, armed + int(after[0])
 
 
 def _glyph(text: NDArray[np.float64], offset: int) -> NDArray[np.float64]:

@@ -51,12 +51,23 @@ class TestDetectFight:
 
     def test_boundary_at_full_threshold(self) -> None:
         # しきい値ちょうどは満タン、わずかに下回ったら開始
-        fraction = np.array([hr.FULL_FRACTION, hr.FULL_FRACTION - 1e-3, 1.0])
-        assert hr.detect_fight(fraction) == (1, 2)
+        fraction = np.array([hr.FULL_FRACTION, hr.FULL_FRACTION - 1e-3, 0.1, hr.FULL_FRACTION])
+        assert hr.detect_fight(fraction) == (1, 3)
+
+    def test_flicker_near_full_is_not_reset(self) -> None:
+        # 序盤に満タン付近で値が揺れても、HPが半分を下回るまではリセットとみなさない
+        fraction = np.array([1.0, 0.994, 0.997, 0.99, 0.6, 0.2, 0.01, 1.0])
+        assert hr.detect_fight(fraction) == (1, 7)
+
+    def test_reset_armed_boundary(self) -> None:
+        # ちょうど半分ではまだ。半分を下回った後の満タンからリセット
+        armed = hr.RESET_ARMED_FRACTION
+        fraction = np.array([1.0, armed, 1.0, armed - 1e-3, 1.0])
+        assert hr.detect_fight(fraction) == (1, 4)
 
     def test_hidden_bar_mid_fight_is_not_reset(self) -> None:
         # 戦闘中にバーが一瞬見えなくなっても、リセットとはみなさない
-        fraction = np.array([1.0, 0.9, np.nan, np.nan, 0.8, 1.0])
+        fraction = np.array([1.0, 0.9, np.nan, np.nan, 0.4, 1.0])
         assert hr.detect_fight(fraction) == (1, 5)
 
     def test_no_damage_raises(self) -> None:
@@ -66,6 +77,11 @@ class TestDetectFight:
     def test_no_reset_raises(self) -> None:
         with pytest.raises(ValueError, match="リセット"):
             hr.detect_fight(np.array([1.0, 0.5, 0.2]))
+
+    def test_return_to_full_without_low_hp_raises(self) -> None:
+        # 半分を下回らずに満タンへ戻った（測定になっていない）
+        with pytest.raises(ValueError, match="半分を下回っていません"):
+            hr.detect_fight(np.array([1.0, 0.9, 0.7, 1.0]))
 
 
 class TestReadPercent:

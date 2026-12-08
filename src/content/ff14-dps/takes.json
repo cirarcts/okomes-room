@@ -1,79 +1,55 @@
 [
   {
-    "id": "20261117-192120",
-    "job": "BLM",
-    "category": "pure",
-    "status": "trial",
-    "recordedOn": "2026-11-17",
-    "note": "解析ツールの検証用に録画した試験記録。装備などの測定条件は統一していない。",
-    "noteEn": "Trial take recorded to test the analyzer. Gear and other conditions were not standardized."
-  },
-  {
-    "id": "20261121-004749",
-    "job": "VPR",
-    "category": "pure",
-    "status": "trial",
-    "recordedOn": "2026-11-21",
-    "note": "解析ツールの検証用に録画した試験記録。装備などの測定条件は統一していない。",
-    "noteEn": "Trial take recorded to test the analyzer. Gear and other conditions were not standardized."
-  },
-  {
-    "id": "20261205-042418",
-    "job": "VPR",
-    "category": "pure",
-    "status": "trial",
-    "recordedOn": "2026-12-05",
-    "note": "終了時刻の検証用に、バトルログを表示して4Kで録画した試験記録。",
-    "noteEn": "Trial take recorded in 4K with the battle log shown, to check how the dummy resets."
-  },
-  {
-    "id": "20261205-043712",
-    "job": "BLM",
-    "category": "pure",
-    "status": "trial",
-    "recordedOn": "2026-12-05",
-    "note": "終了時刻の検証用に、バトルログを表示して4Kで録画した試験記録。",
-    "noteEn": "Trial take recorded in 4K with the battle log shown, to check how the dummy resets."
-  },
-  {
-    "id": "20261205-125827",
-    "job": "PCT",
-    "category": "synergy",
-    "status": "trial",
-    "recordedOn": "2026-12-05",
-    "itemLevel": 770,
-    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
-    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
-    "youtube": {
-      "id": "CNhkgS_-ERc",
-      "offsetSec": 0
-    }
-  },
-  {
-    "id": "20261205-131505",
+    "id": "20261208-222728",
     "job": "RDM",
     "category": "synergy",
-    "status": "trial",
-    "recordedOn": "2026-12-05",
+    "status": "valid",
     "itemLevel": 770,
-    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
-    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
+    "recordedOn": "2026-12-08",
+    "patch": "7.58",
+    "note": "FHD・低ビットレートの録画のため、HP%の文字の読み取りが粗い（HPの推移が一部低めに出る）。計測時間はHPバーから求めており影響しない。",
+    "noteEn": "Recorded in FHD at a low bitrate, so the HP% text could not be read reliably and the HP curve dips too low in places. The measured time comes from the HP bar and is not affected.",
     "youtube": {
-      "id": "gziLcqiTAyo",
+      "id": "G2WNXP5edVA",
       "offsetSec": 0
     }
   },
   {
-    "id": "20261205-132258",
+    "id": "20261208-222750",
     "job": "SMN",
     "category": "synergy",
-    "status": "trial",
-    "recordedOn": "2026-12-05",
+    "status": "valid",
     "itemLevel": 770,
-    "note": "HUDの配置と撮影条件（IL770・FHD）を見直した動作確認用の試験記録。",
-    "noteEn": "Trial take for testing the revised HUD layout and recording conditions (IL 770, FHD).",
+    "recordedOn": "2026-12-08",
+    "patch": "7.58",
     "youtube": {
-      "id": "hbmrSQSnnZM",
+      "id": "qGlVjqsxlU0",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261209-030215",
+    "job": "BLM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-09",
+    "patch": "7.58",
+    "youtube": {
+      "id": "usYdS2DBAP0",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261209-030914",
+    "job": "PCT",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-09",
+    "patch": "7.58",
+    "youtube": {
+      "id": "ksAj4vE4Sxw",
       "offsetSec": 0
     }
   }
