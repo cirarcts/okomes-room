@@ -6,6 +6,7 @@
     "status": "valid",
     "itemLevel": 770,
     "recordedOn": "2026-12-08",
+    "patch": "7.58",
     "note": "FHD・低ビットレートの録画のため、HP%の文字の読み取りが粗い（HPの推移が一部低めに出る）。計測時間はHPバーから求めており影響しない。",
     "noteEn": "Recorded in FHD at a low bitrate, so the HP% text could not be read reliably and the HP curve dips too low in places. The measured time comes from the HP bar and is not affected.",
     "youtube": {
@@ -20,6 +21,7 @@
     "status": "valid",
     "itemLevel": 770,
     "recordedOn": "2026-12-08",
+    "patch": "7.58",
     "youtube": {
       "id": "qGlVjqsxlU0",
       "offsetSec": 0
@@ -32,6 +34,7 @@
     "status": "valid",
     "itemLevel": 770,
     "recordedOn": "2026-12-09",
+    "patch": "7.58",
     "youtube": {
       "id": "usYdS2DBAP0",
       "offsetSec": 0
@@ -44,6 +47,7 @@
     "status": "valid",
     "itemLevel": 770,
     "recordedOn": "2026-12-09",
+    "patch": "7.58",
     "youtube": {
       "id": "ksAj4vE4Sxw",
       "offsetSec": 0
