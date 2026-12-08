@@ -1,20 +1,5 @@
 [
   {
-    "id": "20261208-222728",
-    "job": "RDM",
-    "category": "synergy",
-    "status": "valid",
-    "itemLevel": 770,
-    "recordedOn": "2026-12-08",
-    "patch": "7.58",
-    "note": "FHD・低ビットレートの録画のため、HP%の文字の読み取りが粗い（HPの推移が一部低めに出る）。計測時間はHPバーから求めており影響しない。",
-    "noteEn": "Recorded in FHD at a low bitrate, so the HP% text could not be read reliably and the HP curve dips too low in places. The measured time comes from the HP bar and is not affected.",
-    "youtube": {
-      "id": "G2WNXP5edVA",
-      "offsetSec": 0
-    }
-  },
-  {
     "id": "20261208-222750",
     "job": "SMN",
     "category": "synergy",
@@ -50,6 +35,21 @@
     "patch": "7.58",
     "youtube": {
       "id": "ksAj4vE4Sxw",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261209-050912",
+    "job": "RDM",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-09",
+    "patch": "7.58",
+    "note": "終盤（残り約2%以降）はHP%の文字の後ろに明るい床が入って読めないため、HPバーの長さから求めた値で補っている（誤差は±0.3%程度）。",
+    "noteEn": "Near the end (below about 2%), a bright floor behind the HP% text made it unreadable, so those points come from the HP bar length instead (accurate to about ±0.3%).",
+    "youtube": {
+      "id": "7U5nwc_XOXg",
       "offsetSec": 0
     }
   }

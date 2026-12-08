@@ -6,7 +6,7 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 
 import numpy as np
 from numpy.typing import NDArray
@@ -48,6 +48,11 @@ MIN_CONFIDENCE = 0.6
 BAR_LAG_TOLERANCE = 0.35
 # バーの遅れの上限。サンプルでは最大2.3%だった。これより%表示が低ければ、桁の読み落としとみなす。
 BAR_LAG_MAX = 5.0
+# 末尾の補完：%の文字が読めなくなった後も、バーがこの値以上減っていればバーの値で補う。
+# バー1px（約0.29%）の量子化と、%表示に対するバーの遅れを吸収する。
+BAR_FILL_MARGIN = 0.35
+# 補完に使うバーの値は、このフレーム数だけ続いたものに限る（減少アニメーションの途中を拾わない）
+BAR_FILL_STABLE_FRAMES = 6
 
 
 @dataclass(frozen=True)
@@ -64,6 +69,8 @@ class HpSeries:
     reset_index: int
     points: list[HpPoint]
     rejected_frames: int
+    bar_filled_points: int = 0
+    """末尾をバーの値で補った点の数"""
 
 
 def bar_fraction(bar: NDArray[np.uint8]) -> NDArray[np.float64]:
@@ -261,3 +268,35 @@ def clean_series(
     if not points:
         raise ValueError("HP%を読み取れたフレームがありません")
     return HpSeries(start_index=start, reset_index=reset, points=points, rejected_frames=rejected)
+
+
+def fill_tail_from_bar(
+    series: HpSeries, times: NDArray[np.float64], fraction: NDArray[np.float64]
+) -> HpSeries:
+    """最後に読めた%の後、リセットまでにバーがさらに減っていれば、バーの値で補う。
+
+    終盤に明るい背景が文字の後ろに入ると%が読めなくなり、HPの推移が途中で途切れる。
+    バーは1px（約0.29%）単位で粗く、%表示より少し遅れるが、0%付近までの推移を描ける。
+    値が戻る揺れは使わず、一定のフレーム数続いた値だけを採る。
+    """
+    points = list(series.points)
+    last = points[-1].percent
+    first = int(np.searchsorted(times, points[-1].time, side="right"))
+    bar_percent = np.round(fraction * 100, 1)
+    run_value = np.nan
+    run_start = run_length = 0
+    filled = 0
+    for i in range(first, series.reset_index):
+        value = float(bar_percent[i])
+        if np.isnan(value):
+            run_value, run_length = np.nan, 0
+            continue
+        if value == run_value:
+            run_length += 1
+        else:
+            run_value, run_start, run_length = value, i, 1
+        if run_length == BAR_FILL_STABLE_FRAMES and value < last - BAR_FILL_MARGIN:
+            points.append(HpPoint(time=float(times[run_start]), percent=value))
+            last = value
+            filled += 1
+    return replace(series, points=points, bar_filled_points=filled)

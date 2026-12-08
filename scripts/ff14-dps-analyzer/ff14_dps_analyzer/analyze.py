@@ -29,6 +29,7 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
     templates = hp_reader.build_templates(frames.text, fraction)
     percent, confidence = hp_reader.read_percent(frames.text, templates)
     series = hp_reader.clean_series(frames.times, percent, confidence, fraction, start, reset)
+    series = hp_reader.fill_tail_from_bar(series, frames.times, fraction)
 
     t_start = float(frames.times[start])
     t_reset = float(frames.times[reset])
@@ -61,6 +62,8 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
             "medianConfidence": round(float(np.median(confidence[start:reset])), 3),
             # HUDの既定の位置からのずれ [dx, dy]（px、1080基準）
             "hudOffsetPx": list(frames.offset),
+            # 末尾をバーの値で補った点の数（0なら%の文字だけで描けている）
+            "barFilledPoints": series.bar_filled_points,
         },
     }
 
