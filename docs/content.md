@@ -18,6 +18,14 @@
 - `games` に作品を並べます。`title` は作品名（日本語のまま英語版でも表示）、`year` は発売年で、不明なら `null` にします。アーケードのように続いているシリーズは `ongoing: true` を付けると「2007〜」と表示します。
 - `platform` は任意の機種名です。`スマートフォン` と `モバイル版` は英語版で英語に置き換えます。
 
+#### 今の趣味へのつながり
+
+ゲームと今の趣味のつながりは [src/content/profile/game-connections.json](../src/content/profile/game-connections.json) で管理します。つながり1つにつき1件で、`order` の小さい順に「いまにつながるゲーム」に並べ、一覧の該当シリーズにも印と一言を付けます。
+
+- `series` はつながっているシリーズの `id`（games.json）の配列です。存在しない `id` はビルドエラーになります。1つのシリーズを複数のつながりに含めることはできません。
+- `hobby` / `hobbyEn` はつながっている今の趣味、`text` / `textEn` はその説明です。
+- `href` は任意で、関連するサイト内ページのパス（例：`/exhibits/ff14-dps/`）です。言語接頭辞は付けません。
+
 ## Kemper Rig Viewer
 
 Rigの表示データは [src/content/kemper-rigs](../src/content/kemper-rigs) に1件ずつJSONで保存します。[Content Collectionのスキーマ](../src/content.config.ts) がビルド時に各ファイルを検証します。

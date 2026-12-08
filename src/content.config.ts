@@ -1,4 +1,4 @@
-import { defineCollection } from 'astro:content';
+import { defineCollection, reference } from 'astro:content';
 import { file, glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 
@@ -365,9 +365,27 @@ const gameSeries = defineCollection({
   }),
 });
 
+// 遊んできたゲームと今の趣味のつながり。`order` の小さい順に表示する。
+const gameConnections = defineCollection({
+  loader: file('./src/content/profile/game-connections.json'),
+  schema: z.object({
+    id: z.string().regex(SLUG_PATTERN),
+    order: z.number().int(),
+    // つながっているシリーズ（games.json の id）。存在しない id はビルドエラーになる。
+    series: z.array(reference('gameSeries')).min(1),
+    hobby: z.string().min(1),
+    hobbyEn: z.string().min(1),
+    text: z.string().min(1),
+    textEn: z.string().min(1),
+    // サイト内の関連ページ（ベースパス・言語接頭辞を含まない）
+    href: z.string().startsWith('/').optional(),
+  }),
+});
+
 export const collections = {
   profile,
   gameSeries,
+  gameConnections,
   kemperRigs,
   videoCategories,
   videoChannels,
