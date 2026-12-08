@@ -134,6 +134,7 @@
     "rejectedFrames": 149,
     "rejectedRatio": 0.0076,
     "medianConfidence": 0.898,
-    "hudOffsetPx": [21, 3]
+    "hudOffsetPx": [21, 3],
+    "barFilledPoints": 0
   }
 }

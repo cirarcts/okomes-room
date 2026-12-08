@@ -181,6 +181,53 @@ class TestCleanSeries:
             self.series([50.0, 50.0], [0.1, 0.1])
 
 
+class TestFillTailFromBar:
+    N = hr.BAR_FILL_STABLE_FRAMES
+
+    def fill(self, last: float, bar: list[float]) -> hr.HpSeries:
+        """最後に読めた値 last（時刻0）の後に、バーの値（%）が1フレームずつ続く。"""
+        n = len(bar) + 1
+        series = hr.HpSeries(
+            start_index=0,
+            reset_index=n,
+            points=[hr.HpPoint(time=0.0, percent=last)],
+            rejected_frames=0,
+        )
+        fraction = np.array([last, *bar]) / 100
+        return hr.fill_tail_from_bar(series, np.arange(n, dtype=float), fraction)
+
+    def test_fills_decrease_after_last_reading(self) -> None:
+        s = self.fill(2.4, [2.6] * self.N + [2.0] * self.N + [0.3] * self.N)
+        assert [(p.time, p.percent) for p in s.points] == [
+            (0, 2.4),
+            (1 + self.N, 2.0),
+            (1 + 2 * self.N, 0.3),
+        ]
+        assert s.bar_filled_points == 2
+
+    def test_margin_boundary(self) -> None:
+        # バーの遅れの範囲（2.4 - 0.35 以上）は補わない
+        assert self.fill(2.4, [2.1] * self.N).bar_filled_points == 0
+        assert self.fill(2.4, [2.0] * self.N).bar_filled_points == 1
+
+    def test_requires_stable_frames(self) -> None:
+        # 減少アニメーションの途中の値（N-1フレーム）は使わない
+        s = self.fill(2.4, [1.0] * (self.N - 1) + [0.3] * self.N)
+        assert [p.percent for p in s.points] == [2.4, 0.3]
+
+    def test_ignores_flicker_up_and_hidden_bar(self) -> None:
+        s = self.fill(
+            2.4,
+            [1.4] * self.N + [1.7] * self.N + [np.nan] * self.N + [1.4] * self.N,
+        )
+        assert [p.percent for p in s.points] == [2.4, 1.4]
+
+    def test_no_change_keeps_series(self) -> None:
+        s = self.fill(0.1, [0.3] * self.N)
+        assert [p.percent for p in s.points] == [0.1]
+        assert s.bar_filled_points == 0
+
+
 class TestLongestRun:
     def test_picks_longest(self) -> None:
         mask = np.array([1, 1, 0, 1, 1, 1, 0, 1], dtype=bool)
