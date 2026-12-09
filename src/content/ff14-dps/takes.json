@@ -46,8 +46,8 @@
     "itemLevel": 770,
     "recordedOn": "2026-12-09",
     "patch": "7.58",
-    "note": "終盤（残り約2%以降）はHP%の文字の後ろに明るい床が入って読めないため、HPバーの長さから求めた値で補っている（誤差は±0.3%程度）。",
-    "noteEn": "Near the end (below about 2%), a bright floor behind the HP% text made it unreadable, so those points come from the HP bar length instead (accurate to about ±0.3%).",
+    "note": "残り2.4%以降の5点は、4K録画のHP表示をコマ送りで読み取り、バトルログのダメージと照合した。リセット前の最後の表示は0.1%。",
+    "noteEn": "The five drops after 2.4% were read frame by frame from the 4K HP display and checked against battle log damage. The last reading before the reset was 0.1%.",
     "youtube": {
       "id": "7U5nwc_XOXg",
       "offsetSec": 0

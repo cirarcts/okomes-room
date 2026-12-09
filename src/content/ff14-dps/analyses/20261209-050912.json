@@ -7,14 +7,14 @@
   },
   "events": {
     "startSec": 6.59,
-    "lastHpChangeSec": 337.237,
+    "lastHpChangeSec": 338.255,
     "resetSec": 338.839
   },
   "durations": {
     "toResetSec": 332.249,
-    "toLastHpChangeSec": 330.647
+    "toLastHpChangeSec": 331.665
   },
-  "finalHpPercent": 0.6,
+  "finalHpPercent": 0.1,
   "hpPercent": [
     [6.59, 99.1],
     [8.542, 98.6],
@@ -202,8 +202,11 @@
     [326.426, 3.6],
     [328.995, 2.9],
     [329.329, 2.4],
-    [331.648, 1.4],
-    [337.237, 0.6]
+    [331.164, 1.7],
+    [333.617, 1.1],
+    [336.753, 0.7],
+    [337.737, 0.3],
+    [338.255, 0.1]
   ],
   "quality": {
     "fightFrames": 19915,
@@ -211,6 +214,7 @@
     "rejectedRatio": 0.0645,
     "medianConfidence": 0.853,
     "hudOffsetPx": [21, 3],
-    "barFilledPoints": 2
+    "barFilledPoints": 0,
+    "manuallyReadTailPoints": 5
   }
 }
