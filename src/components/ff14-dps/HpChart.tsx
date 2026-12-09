@@ -16,6 +16,7 @@ import { useEffect, useRef, useState } from 'react';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 
 import { chartColorToken } from './chartColors';
+import { panRange, zoomRange, ZOOM_LEVELS, type ZoomRange } from './chartZoom';
 
 // 使う部品だけを読み込み、JavaScriptの量を抑える
 registerEcharts([
@@ -34,6 +35,31 @@ type ChartOption = ComposeOption<
   | DataZoomComponentOption
   | MarkLineComponentOption
 >;
+
+/** 描画範囲の余白（px）。右と下には拡大時のスクロールバーを置く。 */
+const GRID = { left: 48, right: 32, top: 16, bottom: 64 } as const;
+
+/** dataZoom の並び。0が横軸（経過時間）、1が縦軸（HP%）。 */
+const X_ZOOM = 0;
+const Y_ZOOM = 1;
+type ZoomAxis = typeof X_ZOOM | typeof Y_ZOOM;
+
+/** ホイールの量を px にそろえる（行・ページ単位で届く環境がある） */
+function wheelPixels(event: WheelEvent, delta: number, pageSize: number): number {
+  if (event.deltaMode === WheelEvent.DOM_DELTA_LINE) return delta * 16;
+  if (event.deltaMode === WheelEvent.DOM_DELTA_PAGE) return delta * pageSize;
+  return delta;
+}
+
+function readZoom(chart: ECharts, axis: ZoomAxis): ZoomRange {
+  const zooms = chart.getOption().dataZoom as { start?: number; end?: number }[] | undefined;
+  const zoom = zooms?.[axis];
+  return { start: zoom?.start ?? 0, end: zoom?.end ?? 100 };
+}
+
+function applyZoom(chart: ECharts, axis: ZoomAxis, range: ZoomRange) {
+  chart.dispatchAction({ type: 'dataZoom', dataZoomIndex: axis, ...range });
+}
 
 /** 再生位置を示す縦線を持たせる、データのない系列のid */
 const CURSOR_SERIES_ID = '__cursor';
@@ -55,12 +81,30 @@ interface Props {
     yAxis: string;
     /** グラフ全体の説明（スクリーンリーダー向け） */
     description: string;
+    /** 拡大操作のグループ名 */
+    zoom: string;
+    /** 倍率を変える軸の名前（ボタンの隣に出す） */
+    zoomX: string;
+    zoomY: string;
+    /** ボタンの読み上げ名。{axis} は軸の名前に置き換える。 */
+    zoomIn: string;
+    zoomOut: string;
+    zoomReset: string;
+    /** 強調している系列に添える札（例：再生中） */
+    current: string;
   };
   /** 再生位置（計測開始からの経過秒）。縦線で示す。null なら表示しない。 */
   cursor?: number | null;
   /** グラフを押したときに、その経過秒を受け取る（録画の再生位置の移動に使う） */
   onSeek?: (elapsedSec: number) => void;
+  /** 強調する系列のid（再生中の録画）。線を太くして手前に出し、ほかの系列を薄くする。 */
+  highlightId?: string | null;
 }
+
+/** 強調表示の見た目。動きは使わず、太さ・濃さ・重なり順で示す。 */
+const LINE_WIDTH = 2;
+const HIGHLIGHT_LINE_WIDTH = 3.5;
+const DIMMED_OPACITY = 0.4;
 
 function cssColor(name: string): string {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -76,16 +120,29 @@ function formatElapsed(seconds: number): string {
 }
 
 /** 木人のHP推移を重ねて表示する。系列はチェックボックスで表示を切り替える。 */
-export default function HpChart({ series, labels, cursor = null, onSeek }: Props) {
+export default function HpChart({
+  series,
+  labels,
+  cursor = null,
+  onSeek,
+  highlightId = null,
+}: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
   // 非表示にした系列。後から加わった系列（録画を選んだテイクなど）は表示する。
   const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  // 軸ごとの倍率（ZOOM_LEVELS の添字）。拡大中の位置はグラフ側（dataZoom）が持つ。
+  const [xLevel, setXLevel] = useState(0);
+  const [yLevel, setYLevel] = useState(0);
+  const xZoomed = xLevel > 0;
+  const yZoomed = yLevel > 0;
   const onSeekRef = useRef(onSeek);
   useEffect(() => {
     onSeekRef.current = onSeek;
   }, [onSeek]);
   const visible = (id: string) => !hidden.has(id);
+  // 強調する系列を非表示にしているときは、ほかの系列を薄くしない
+  const highlighted = highlightId !== null && visible(highlightId) ? highlightId : null;
 
   // グラフの生成と破棄。大きさは親の幅に合わせて変える。
   useEffect(() => {
@@ -102,7 +159,30 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
       const [elapsed] = chart.convertFromPixel({ gridIndex: 0 }, point) as number[];
       if (Number.isFinite(elapsed)) onSeekRef.current(Math.max(0, elapsed));
     });
+    // 拡大中は、ホイール・トラックパッドで表示範囲を動かす。
+    // 縦の操作は縦軸、横の操作（Shift+ホイールを含む）は横軸を動かす。
+    // 動かせないとき（全体表示・端に着いた）は、ページのスクロールに任せる。
+    const onWheel = (event: WheelEvent) => {
+      let dx = event.deltaX;
+      let dy = event.deltaY;
+      if (event.shiftKey && dx === 0) [dx, dy] = [dy, 0];
+      const plotWidth = Math.max(container.clientWidth - GRID.left - GRID.right, 1);
+      const plotHeight = Math.max(container.clientHeight - GRID.top - GRID.bottom, 1);
+      const nextX = dx
+        ? panRange(readZoom(chart, X_ZOOM), wheelPixels(event, dx, plotWidth) / plotWidth)
+        : null;
+      // 縦軸は上が100%なので、下へのスクロールで値の小さい側へ動かす
+      const nextY = dy
+        ? panRange(readZoom(chart, Y_ZOOM), -wheelPixels(event, dy, plotHeight) / plotHeight)
+        : null;
+      if (!nextX && !nextY) return;
+      event.preventDefault();
+      if (nextX) applyZoom(chart, X_ZOOM, nextX);
+      if (nextY) applyZoom(chart, Y_ZOOM, nextY);
+    };
+    container.addEventListener('wheel', onWheel, { passive: false });
     return () => {
+      container.removeEventListener('wheel', onWheel);
       observer.disconnect();
       chart.dispose();
       chartRef.current = null;
@@ -117,11 +197,25 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
     const surface = cssColor('--color-surface');
     const accent = cssColor('--color-accent');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const scrollbar: DataZoomComponentOption = {
+      type: 'slider',
+      filterMode: 'none',
+      zoomLock: true,
+      brushSelect: false,
+      showDetail: false,
+      showDataShadow: false,
+      handleSize: 0,
+      moveHandleSize: 0,
+      borderColor: 'transparent',
+      // トークンは #rrggbb なので、末尾に透明度を付ける
+      backgroundColor: `${muted}26`,
+      fillerColor: `${accent}80`,
+    };
 
     const option: ChartOption = {
       animation: !reduceMotion,
       textStyle: { color: muted },
-      grid: { left: 48, right: 16, top: 16, bottom: 72 },
+      grid: { ...GRID },
       xAxis: {
         type: 'value',
         name: labels.xAxis,
@@ -138,7 +232,12 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
         name: labels.yAxis,
         min: 0,
         max: 100,
-        interval: 25,
+        // 全体表示では25刻み。拡大中はEChartsに切りのよい間隔を選ばせ、
+        // 範囲の端（例：40.2）の目盛りは出さない。
+        // interval は型上 number のみだが、null で自動に戻せる
+        interval: (yZoomed ? null : 25) as number,
+        splitNumber: 5,
+        axisLabel: { showMinLabel: !yZoomed, showMaxLabel: !yZoomed },
         axisLine: { show: true, lineStyle: { color: muted } },
         splitLine: { lineStyle: { color: muted, opacity: 0.2 } },
       },
@@ -171,22 +270,26 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
           lineStyle: { color: muted },
         },
       },
+      // 拡大中だけ出すスクロールバー。幅は＋−ボタンで決め、ここでは位置だけを動かせる。
       dataZoom: [
         {
-          type: 'slider',
+          ...scrollbar,
           xAxisIndex: 0,
-          filterMode: 'none',
+          show: xZoomed,
+          left: GRID.left,
+          right: GRID.right,
           bottom: 8,
-          height: 20,
-          labelFormatter: (value: number) => formatElapsed(value),
-          textStyle: { color: muted },
-          borderColor: muted,
-          // トークンは #rrggbb なので、末尾に透明度（約15%）を付ける
-          fillerColor: `${accent}26`,
-          handleStyle: { color: surface, borderColor: muted },
-          moveHandleStyle: { color: muted },
-          dataBackground: { lineStyle: { color: muted }, areaStyle: { opacity: 0 } },
-          selectedDataBackground: { lineStyle: { color: fg }, areaStyle: { opacity: 0 } },
+          height: 10,
+        },
+        {
+          ...scrollbar,
+          yAxisIndex: 0,
+          orient: 'vertical',
+          show: yZoomed,
+          top: GRID.top,
+          bottom: GRID.bottom,
+          right: 8,
+          width: 10,
         },
       ],
       series: [
@@ -198,7 +301,12 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
           step: 'end',
           showSymbol: false,
           data: visible(s.id) ? s.points : [],
-          lineStyle: { width: 2 },
+          // 強調中は、その系列を太く手前に、ほかを薄くする
+          z: s.id === highlighted ? 3 : 2,
+          lineStyle: {
+            width: s.id === highlighted ? HIGHLIGHT_LINE_WIDTH : LINE_WIDTH,
+            opacity: highlighted === null || s.id === highlighted ? 1 : DIMMED_OPACITY,
+          },
           color: cssColor(chartColorToken(index)),
         })),
         {
@@ -220,7 +328,7 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
     // 系列の増減を反映するため、系列は置き換える
     chart.setOption(option, { replaceMerge: ['series'] });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- visible は hidden から決まる
-  }, [series, labels, hidden]);
+  }, [series, labels, hidden, highlighted, xZoomed, yZoomed]);
 
   // 再生位置の縦線。再生中は頻繁に変わるため、縦線だけを更新する。
   // 系列を置き換えた直後にも引き直すよう、hidden と series も依存に入れる。
@@ -234,6 +342,15 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
       ],
     });
   }, [cursor, series, hidden]);
+
+  /** 倍率を変える。今見ている範囲の中心を保つ。 */
+  function changeLevel(axis: ZoomAxis, level: number) {
+    const chart = chartRef.current;
+    if (!chart) return;
+    applyZoom(chart, axis, zoomRange(readZoom(chart, axis), ZOOM_LEVELS[level]));
+    if (axis === X_ZOOM) setXLevel(level);
+    else setYLevel(level);
+  }
 
   function toggle(id: string) {
     setHidden((current) => {
@@ -251,7 +368,9 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
         {series.map((s, index) => (
           <label
             key={s.id}
-            className="flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-muted/30 bg-subtle px-3 text-sm has-[:checked]:border-accent/70"
+            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-muted/30 px-3 text-sm has-[:checked]:border-accent/70 ${
+              s.id === highlightId ? 'bg-accent/10' : 'bg-subtle'
+            }`}
           >
             <input
               type="checkbox"
@@ -265,15 +384,92 @@ export default function HpChart({ series, labels, cursor = null, onSeek }: Props
               style={{ background: `var(${chartColorToken(index)})` }}
             />
             {s.label}
+            {s.id === highlightId && (
+              <span className="text-xs font-semibold text-accent">{labels.current}</span>
+            )}
           </label>
         ))}
       </fieldset>
+      <div
+        role="group"
+        aria-label={labels.zoom}
+        className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:justify-end"
+      >
+        <ZoomControl
+          axisLabel={labels.zoomX}
+          level={xLevel}
+          labels={labels}
+          onChange={(level) => changeLevel(X_ZOOM, level)}
+        />
+        <ZoomControl
+          axisLabel={labels.zoomY}
+          level={yLevel}
+          labels={labels}
+          onChange={(level) => changeLevel(Y_ZOOM, level)}
+        />
+        <button
+          type="button"
+          className={ZOOM_BUTTON_CLASS + ' px-3'}
+          disabled={!xZoomed && !yZoomed}
+          onClick={() => {
+            changeLevel(X_ZOOM, 0);
+            changeLevel(Y_ZOOM, 0);
+          }}
+        >
+          {labels.zoomReset}
+        </button>
+      </div>
       <div
         ref={containerRef}
         role="img"
         aria-label={labels.description}
         className={`h-72 w-full sm:h-96 ${onSeek ? 'cursor-pointer' : ''}`}
       />
+    </div>
+  );
+}
+
+const ZOOM_BUTTON_CLASS =
+  'inline-flex min-h-11 min-w-11 items-center justify-center rounded-md border border-muted/30 bg-subtle ' +
+  'hover:border-accent/70 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:border-muted/30';
+
+/** 1つの軸の倍率を−／＋で切り替える */
+function ZoomControl({
+  axisLabel,
+  level,
+  labels,
+  onChange,
+}: {
+  axisLabel: string;
+  level: number;
+  labels: Pick<Props['labels'], 'zoomIn' | 'zoomOut'>;
+  onChange: (level: number) => void;
+}) {
+  const name = (template: string) => template.replace('{axis}', axisLabel);
+  return (
+    <div className="flex items-center gap-2">
+      <span className="min-w-8 text-muted">{axisLabel}</span>
+      <button
+        type="button"
+        className={ZOOM_BUTTON_CLASS}
+        aria-label={name(labels.zoomOut)}
+        disabled={level <= 0}
+        onClick={() => onChange(level - 1)}
+      >
+        <span aria-hidden="true">−</span>
+      </button>
+      <output className="w-8 text-center font-mono tabular-nums" aria-live="polite">
+        ×{ZOOM_LEVELS[level]}
+      </output>
+      <button
+        type="button"
+        className={ZOOM_BUTTON_CLASS}
+        aria-label={name(labels.zoomIn)}
+        disabled={level >= ZOOM_LEVELS.length - 1}
+        onClick={() => onChange(level + 1)}
+      >
+        <span aria-hidden="true">＋</span>
+      </button>
     </div>
   );
 }

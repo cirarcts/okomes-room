@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useMemo, useRef, useState, type ComponentProps } from 'react';
 
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 import {
@@ -27,7 +27,7 @@ interface Props {
   series: HpChartSeries[];
   videos: TakeVideo[];
   labels: {
-    chart: { toggle: string; xAxis: string; yAxis: string; description: string };
+    chart: ComponentProps<typeof HpChart>['labels'];
     video: {
       select: string;
       play: string;
@@ -143,6 +143,7 @@ export default function HpExplorer({ series, videos, labels }: Props) {
           series={chartSeries}
           labels={labels.chart}
           cursor={phase === 'measuring' ? elapsed : null}
+          highlightId={video.id}
           onSeek={(target) => seek(elapsedToVideo(target, video.timeline))}
         />
       </div>
