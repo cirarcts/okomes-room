@@ -64,6 +64,11 @@ function applyZoom(chart: ECharts, axis: ZoomAxis, range: ZoomRange) {
 /** 再生位置を示す縦線を持たせる、データのない系列のid */
 const CURSOR_SERIES_ID = '__cursor';
 
+/** 再生位置の縦線のデータ。null なら縦線を出さない。 */
+function cursorMarks(cursor: number | null) {
+  return cursor === null ? [] : [{ xAxis: Math.max(0, cursor) }];
+}
+
 export interface HpChartSeries {
   id: string;
   /** 凡例と表示切り替えに出す名前（例：ヴァイパー 4:31.32） */
@@ -136,6 +141,12 @@ export default function HpChart({
   const [yLevel, setYLevel] = useState(0);
   const xZoomed = xLevel > 0;
   const yZoomed = yLevel > 0;
+  // グラフを組み直すとき（倍率・強調・表示の切り替え）に、今の再生位置で縦線を引き直すために持つ。
+  // 一時停止中は cursor が変わらないため、縦線だけの更新では引き直されない。
+  const cursorRef = useRef(cursor);
+  useEffect(() => {
+    cursorRef.current = cursor;
+  }, [cursor]);
   const onSeekRef = useRef(onSeek);
   useEffect(() => {
     onSeekRef.current = onSeek;
@@ -320,7 +331,7 @@ export default function HpChart({
             animation: false,
             label: { show: false },
             lineStyle: { color: fg, type: 'solid', width: 1 },
-            data: [],
+            data: cursorMarks(cursorRef.current),
           },
         },
       ],
@@ -331,17 +342,12 @@ export default function HpChart({
   }, [series, labels, hidden, highlighted, xZoomed, yZoomed]);
 
   // 再生位置の縦線。再生中は頻繁に変わるため、縦線だけを更新する。
-  // 系列を置き換えた直後にも引き直すよう、hidden と series も依存に入れる。
+  // グラフを組み直したときは、上の処理が今の再生位置で引き直す。
   useEffect(() => {
     chartRef.current?.setOption({
-      series: [
-        {
-          id: CURSOR_SERIES_ID,
-          markLine: { data: cursor === null ? [] : [{ xAxis: Math.max(0, cursor) }] },
-        },
-      ],
+      series: [{ id: CURSOR_SERIES_ID, markLine: { data: cursorMarks(cursor) } }],
     });
-  }, [cursor, series, hidden]);
+  }, [cursor]);
 
   /** 倍率を変える。今見ている範囲の中心を保つ。 */
   function changeLevel(axis: ZoomAxis, level: number) {
