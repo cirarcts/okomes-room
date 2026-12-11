@@ -97,6 +97,8 @@ const tags = playlistItem?.tags ?? [];
 >
   {/* JavaScriptが有効なときは再生ステージで再生し、無効なときはYouTubeの視聴ページを開く。 */}
   <a
+    target="_blank"
+    rel="noopener noreferrer"
     href={youtubeWatchUrl(videoId, playlistItem?.startSeconds)}
     class="group grid content-start gap-3 pb-4 outline-offset-[-2px]"
     data-video-card
@@ -174,7 +176,12 @@ const tags = playlistItem?.tags ?? [];
   )}
   {/* 公開元を明示する。チャンネル名はYouTubeのチャンネルページへのリンク。 */}
   <p class="text-muted -mt-2 flex flex-wrap justify-between gap-x-3 px-4 pb-4 text-sm">
-    <a href={channelUrl} class="hover:text-fg underline-offset-4 hover:underline">
+    <a
+      target="_blank"
+      rel="noopener noreferrer"
+      href={channelUrl}
+      class="hover:text-fg underline-offset-4 hover:underline"
+    >
       {channelName}
     </a>
     {publishedAt && (

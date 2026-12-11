@@ -111,6 +111,7 @@ const exhibits = [
             {owner.works.map((work) => (
               <li>
                 <a
+                  target="_blank"
                   href={work.url}
                   rel="noopener noreferrer"
                   class="border-muted/25 bg-surface hover:border-accent/60 hover:bg-subtle grid h-full content-start gap-1 rounded-lg border p-4 transition-colors"
@@ -136,6 +137,7 @@ const exhibits = [
             {owner.links.map((link) => (
               <li>
                 <a
+                  target="_blank"
                   href={link.url}
                   rel="me noopener noreferrer"
                   class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-1.5 rounded-sm font-medium underline underline-offset-4 transition-colors"

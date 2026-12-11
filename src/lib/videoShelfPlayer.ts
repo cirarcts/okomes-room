@@ -350,6 +350,10 @@ export function initVideoShelfPlayer(): VideoShelfPlayerHandle | undefined {
     const channel = document.createElement('a');
     channel.className = 'text-accent hover:text-fg underline-offset-4 hover:underline';
     const watch = document.createElement('a');
+    for (const link of [channel, watch]) {
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
+    }
     watch.className = 'hover:text-fg underline-offset-4 hover:underline';
     const arrow = document.createElement('span');
     arrow.setAttribute('aria-hidden', 'true');
