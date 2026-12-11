@@ -600,6 +600,8 @@ const navIconClass =
                 class="flex flex-wrap items-baseline gap-x-2 gap-y-1 font-semibold"
               >
                 <a
+                  target="_blank"
+                  rel="noopener noreferrer"
                   href={youtubeChannelUrl(channel.channelId)}
                   class="hover:text-accent underline-offset-4 hover:underline"
                 >
@@ -643,6 +645,8 @@ const navIconClass =
           <p class="text-muted text-sm">
             {t.ownerNote}
             <a
+              target="_blank"
+              rel="noopener noreferrer"
               href={youtubeChannelUrl(ownerChannel.channelId)}
               class="text-warm hover:text-fg ml-1 underline-offset-4 hover:underline"
             >
@@ -699,6 +703,8 @@ const navIconClass =
           {[...fanChannels, ...(ownerChannel ? [ownerChannel] : [])].map((channel) => (
             <li>
               <a
+                target="_blank"
+                rel="noopener noreferrer"
                 href={youtubeChannelUrl(channel.channelId)}
                 class:list={[
                   'bg-surface hover:border-accent/60 inline-flex min-h-11 flex-wrap items-center gap-x-2 rounded-full border px-4 text-sm transition-colors',
@@ -722,6 +728,7 @@ const navIconClass =
       {hasApiData && <p>{t.apiNotice}</p>}
       <p class="flex flex-wrap gap-x-4 gap-y-1">
         <a
+          target="_blank"
           href="https://www.youtube.com/t/terms"
           class="hover:text-fg underline underline-offset-4"
           rel="noopener noreferrer"
@@ -729,6 +736,7 @@ const navIconClass =
           {t.youtubeTerms}
         </a>
         <a
+          target="_blank"
           href="https://policies.google.com/privacy"
           class="hover:text-fg underline underline-offset-4"
           rel="noopener noreferrer"

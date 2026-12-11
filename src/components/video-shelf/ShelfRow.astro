@@ -61,6 +61,8 @@ const showOlder = t?.showOlder.replace('{count}', String(remaining)) ?? '';
     )}
     {more && (
       <a
+        target="_blank"
+        rel="noopener noreferrer"
         href={more.href}
         class="text-accent hover:text-fg inline-flex min-h-11 w-fit items-center gap-1 text-sm underline-offset-4 hover:underline"
         aria-label={more.label}

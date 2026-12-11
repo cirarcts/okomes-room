@@ -81,6 +81,11 @@ const copy = {
     status: '扱い',
     note: 'メモ',
     method: '測定方法',
+    hpEvidenceTitle: '木人の総HPをどう求めたか',
+    hpEvidence: [
+      '満タンからの累積ダメージをバトルログで数え、HP表示が切り替わる直前から1ダメージずつ与えた。別々の木人を調べたところ、累積9,887で99.8%、19,302で99.7%になる結果が再現した。この差の9,415ダメージが0.1ポイント分に相当するため、100%分を9,415,000とした。',
+      'さらに86.1%から86.0%に変わる境界を検算した。99.8%から138区間先の予測は9,887＋138×9,415＝1,309,157。録画でも累積1,309,156の表示は86.1%で、次の1ダメージで86.0%に変わった。',
+    ],
     rights: '権利表記',
     rightsNote:
       'このページは、ファイナルファンタジーXIVのプレイ録画を個人が解析した非営利・非公式のコンテンツです。株式会社スクウェア・エニックスとは関係ありません。ゲームの画像・映像・音声の権利は、株式会社スクウェア・エニックスに帰属します。',
@@ -88,8 +93,8 @@ const copy = {
     methodItems: [
       '計測時間は、木人のHP表示が100%を下回った瞬間から、削り切ってリセットされ100%に戻った瞬間まで。',
       'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（精度は約1/60秒）。',
-      'この測定で使った通常エリアのLv100木人の推定最大HPは941.5万。HP表示が0.1ポイント変わる境界の間隔から求めた暫定値で、別の木人でも境界が一致するか検証中。',
-      '装備のIL770（新式）で統一。',
+      '通常エリアに配置されたLv100木人の総HPは、この展示の測定では一律9,415,000とする。',
+      '装備はIL770（新式）で統一する。',
       'マテリアや食事、薬等のバフは使用しない。',
     ],
   },
@@ -148,6 +153,11 @@ const copy = {
     status: 'Status',
     note: 'Note',
     method: 'How it is measured',
+    hpEvidenceTitle: 'How we determined maximum HP',
+    hpEvidence: [
+      'We counted damage from full HP in the battle log and used 1-damage hits near each display change. Checks on different dummies reproduced the same readings: 99.8% at 9,887 cumulative damage and 99.7% at 19,302. The difference of 9,415 damage per 0.1 percentage point gives 9,415,000 HP for 100%.',
+      'We then checked the transition from 86.1% to 86.0%, 138 steps below 99.8%. The predicted total was 9,887 + 138 × 9,415 = 1,309,157 damage. The recording still showed 86.1% at 1,309,156, then changed to 86.0% on the next 1-damage hit.',
+    ],
     rights: 'Copyright',
     rightsNote:
       'This page is a non-commercial, unofficial analysis of FINAL FANTASY XIV gameplay recordings made by an individual, and is not affiliated with SQUARE ENIX CO., LTD. All rights to the game images, footage and audio belong to SQUARE ENIX CO., LTD.',
@@ -155,7 +165,7 @@ const copy = {
     methodItems: [
       "Time runs from the moment the dummy's HP drops below 100% until it is depleted and resets to 100%.",
       'The HP% text and HP bar are read frame by frame from PS5 recordings (about 1/60 s precision).',
-      'The level 100 open-world dummies used here have an estimated 9,415,000 HP, based on the damage between adjacent 0.1-point display thresholds. Verification across dummies is ongoing.',
+      'This exhibit uses a fixed maximum HP of 9,415,000 for level 100 open-world striking dummies.',
       'Gear is unified at item level 770 (the latest crafted set).',
       'No buffs from materia, food, potions or similar are used.',
     ],
@@ -475,6 +485,12 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
           <li>{item}</li>
         ))}
       </ul>
+      <details class="max-w-3xl text-sm">
+        <summary class="text-fg w-fit cursor-pointer font-semibold">{copy.hpEvidenceTitle}</summary>
+        {copy.hpEvidence.map((paragraph) => (
+          <p class="text-muted mt-3">{paragraph}</p>
+        ))}
+      </details>
     </section>
 
     <section class="grid gap-3" aria-labelledby="ff14-rights">
