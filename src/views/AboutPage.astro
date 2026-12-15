@@ -1,5 +1,16 @@
 ---
+import { Image } from 'astro:assets';
 import { getCollection, getEntry } from 'astro:content';
+import arcStandardBody from '../assets/about/arc-standard-body.webp';
+import arcStandard from '../assets/about/arc-standard.webp';
+import donGrosh from '../assets/about/don-grosh.webp';
+import mf9 from '../assets/about/e-ii-mf-9.webp';
+import firstElectricGuitars from '../assets/about/first-electric-guitars.webp';
+import freedomRsTe from '../assets/about/freedom-rs-te.webp';
+import gibsonSg from '../assets/about/gibson-sg-standard.webp';
+import kemperProfiler from '../assets/about/kemper-profiler-head.webp';
+import leda8 from '../assets/about/strandberg-leda-8.webp';
+import suhrModernPro from '../assets/about/suhr-modern-pro.webp';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
@@ -12,6 +23,30 @@ const profile = await getEntry('profile', locale);
 if (!profile)
   throw new Error(`管理人のプロフィール（${locale}）が src/content/profile にありません。`);
 const owner = profile.data;
+const [gettingStarted, recording, playingToday] = owner.music;
+const arcPhotos = [
+  { image: arcStandard, alt: owner.musicPhotos.arcStandard.alt },
+  { image: arcStandardBody, alt: owner.musicPhotos.arcStandard.bodyAlt },
+];
+const ownedGuitars = [
+  { id: 'guitar-sg', label: 'SG' },
+  { id: 'guitar-leda-8', label: 'Leda 8' },
+  { id: 'guitar-mf-9', label: 'MF-9' },
+  { id: 'guitar-arc', label: 'Arc-STD' },
+];
+const moreGuitarPhotos = [
+  { id: 'guitar-sg', image: gibsonSg, ...owner.moreGuitars.gibsonSg },
+  { id: 'guitar-leda-8', image: leda8, ...owner.moreGuitars.leda8 },
+  { id: 'guitar-mf-9', image: mf9, ...owner.moreGuitars.mf9 },
+  { id: 'guitar-rs-te', image: freedomRsTe, ...owner.moreGuitars.freedomRsTe },
+  { id: 'guitar-suhr', image: suhrModernPro, ...owner.moreGuitars.suhrModernPro },
+  { id: 'guitar-don-grosh', image: donGrosh, ...owner.moreGuitars.donGrosh },
+].map((photo) => ({
+  ...photo,
+  owned: ownedGuitars.some(({ id }) => id === photo.id),
+}));
+const youtube = owner.links.find((link) => link.id === 'youtube');
+if (!youtube) throw new Error(`管理人のプロフィール（${locale}）にYouTubeリンクがありません。`);
 const gameSeries = (await getCollection('gameSeries'))
   .map(({ data }) => data)
   .sort((a, b) => a.order - b.order);
@@ -150,6 +185,120 @@ const exhibits = [
           </ul>
         </div>
       )}
+    </section>
+
+    <section class="border-muted/25 mt-10 grid gap-4 border-t pt-8" aria-labelledby="about-music">
+      <h2 id="about-music" class="text-xl font-semibold">
+        {t.musicTitle}
+      </h2>
+      <p class="text-fg max-w-prose leading-relaxed">{gettingStarted}</p>
+      <figure class="grid max-w-sm gap-2">
+        <Image
+          src={firstElectricGuitars}
+          alt={owner.musicPhotos.firstGuitars.alt}
+          widths={[400, 640, 840]}
+          sizes="(min-width: 416px) 384px, calc(100vw - 2rem)"
+          class="h-auto w-full rounded-lg"
+        />
+        <figcaption class="text-muted text-sm leading-relaxed">
+          <div class="flex flex-wrap items-baseline gap-x-2">
+            <strong class="text-fg font-medium">{owner.musicPhotos.firstGuitars.name}</strong>
+            <span class="text-xs whitespace-nowrap">{t.guitarPreviouslyOwned}</span>
+          </div>
+          <span class="block">{owner.musicPhotos.firstGuitars.description}</span>
+        </figcaption>
+      </figure>
+      <p class="text-fg max-w-prose leading-relaxed">{recording}</p>
+      <p class="text-fg max-w-prose leading-relaxed">{playingToday}</p>
+      <nav
+        aria-labelledby="owned-guitars"
+        class="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm"
+      >
+        <h3 id="owned-guitars" class="text-warm font-medium">
+          {t.ownedGuitarsTitle}
+        </h3>
+        <ol class="flex flex-wrap gap-x-4 gap-y-1">
+          {ownedGuitars.map(({ id, label }) => (
+            <li>
+              <a
+                href={`#${id}`}
+                class="text-accent hover:text-fg inline-flex min-h-11 items-center rounded-sm underline underline-offset-4"
+              >
+                {label}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+      <div class="grid items-start gap-4 sm:grid-cols-[3fr_2fr]">
+        <figure id="guitar-arc" class="grid min-w-0 scroll-mt-24 gap-2">
+          <div class="grid grid-cols-2 gap-2">
+            {arcPhotos.map(({ image, alt }) => (
+              <Image
+                src={image}
+                alt={alt}
+                widths={[240, 480, 720]}
+                sizes="(min-width: 768px) 212px, (min-width: 640px) calc((100vw - 3rem) * 0.3 - 0.25rem), calc((100vw - 2.5rem) / 2)"
+                class="h-auto w-full rounded-lg"
+              />
+            ))}
+          </div>
+          <figcaption class="text-muted text-sm leading-relaxed">
+            <div class="flex flex-wrap items-baseline gap-x-2">
+              <strong class="text-fg font-medium">{owner.musicPhotos.arcStandard.name}</strong>
+              <span class="text-warm text-xs whitespace-nowrap">{t.guitarOwned}</span>
+            </div>
+            <span class="block">{owner.musicPhotos.arcStandard.description}</span>
+          </figcaption>
+        </figure>
+        <figure class="grid min-w-0 gap-2">
+          <Image
+            src={kemperProfiler}
+            alt={owner.musicPhotos.kemper.alt}
+            widths={[320, 640, 840]}
+            sizes="(min-width: 768px) 288px, (min-width: 640px) calc((100vw - 3rem) * 0.4), calc(100vw - 2rem)"
+            class="h-auto w-full rounded-lg"
+          />
+          <figcaption class="text-muted text-sm leading-relaxed">
+            <strong class="text-fg block font-medium">{owner.musicPhotos.kemper.name}</strong>
+            <span class="block">{owner.musicPhotos.kemper.description}</span>
+          </figcaption>
+        </figure>
+      </div>
+      <a
+        href={youtube.url}
+        target="_blank"
+        rel="me noopener noreferrer"
+        class="text-accent hover:text-fg inline-flex min-h-11 items-center gap-1.5 justify-self-start rounded-sm font-medium underline underline-offset-4 transition-colors"
+      >
+        {t.musicVideoLink}
+        <span aria-hidden="true">↗</span>
+      </a>
+      <div class="mt-2 grid gap-3">
+        <h3 class="text-lg font-semibold">{t.moreGuitarsTitle}</h3>
+        <div class="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2">
+          {moreGuitarPhotos.map(({ id, image, alt, name, description, owned }) => (
+            <figure id={id} class="grid min-w-0 scroll-mt-24 gap-2">
+              <Image
+                src={image}
+                alt={alt}
+                widths={[320, Math.min(640, image.width)]}
+                sizes="(min-width: 768px) 360px, (min-width: 640px) calc((100vw - 3rem) / 2), calc(100vw - 2rem)"
+                class="bg-surface aspect-square h-auto w-full rounded-lg object-contain"
+              />
+              <figcaption class="text-muted text-sm leading-relaxed">
+                <div class="flex flex-wrap items-baseline gap-x-2">
+                  <strong class="text-fg font-medium">{name}</strong>
+                  <span class:list={['text-xs whitespace-nowrap', { 'text-warm': owned }]}>
+                    {owned ? t.guitarOwned : t.guitarPreviouslyOwned}
+                  </span>
+                </div>
+                <span class="block">{description}</span>
+              </figcaption>
+            </figure>
+          ))}
+        </div>
+      </div>
     </section>
 
     <section class="border-muted/25 mt-10 grid gap-4 border-t pt-8" aria-labelledby="about-games">

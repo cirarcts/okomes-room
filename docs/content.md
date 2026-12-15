@@ -6,8 +6,12 @@
 
 - `name` は表示名、`summary` はトップの名札に出す一文、`bio` は紹介ページの自己紹介です。
 - `activities` は普段やっていることの一覧です。紹介ページに丸い札で並べます。
+- `music` は「音楽活動・使用機材とか」の紹介文です。ギターを始めたきっかけ、録音・動画投稿、今の演奏スタイルの順に3段落で記載します。
+- `musicPhotos` は機材写真の `alt`（代替テキスト）、`name`（機材名）、`description`（短い説明）です。写真の下に機材名と説明を段を分けて表示します。写真は `src/assets/about/` で日英両版が共用します。Arc-Standardの写真2枚はキャプションを共有し、ボディ写真の代替テキストは `arcStandard.bodyAlt` に書きます。説明には必要に応じて撮影者を記載します。
+- `moreGuitars` は「ほかに使ってきたギター」の写真に添える日英の `alt`、`name`、`description` です。写真と表示順は [AboutPage.astro](../src/views/AboutPage.astro) の `moreGuitarPhotos` で指定します。
+- 現在所有しているギターは [AboutPage.astro](../src/views/AboutPage.astro) の `ownedGuitars` に購入順で指定します。掲載写真へのリンクをこの順に並べ、ギターの写真に所有状況を表示します。
 - `works` はサイトの外で公開しているつくったものです。`name`、任意の `description`、`url` を持ち、紹介ページにカードで並べます。
-- `links` は活動先へのリンクで、`label`（表示名）と `url` を持ちます。URLは `https://` で始まるものだけ指定できます。
+- `links` は活動先へのリンクで、`label`（表示名）と `url` を持ちます。URLは `https://` で始まるものだけ指定できます。YouTubeのリンクには `id: "youtube"` を設定し、「音楽活動・使用機材とか」の演奏動画リンクでも使います。
 - 公開してよい情報だけを書きます（[security.md](security.md)）。
 
 ### 遊んできたゲーム

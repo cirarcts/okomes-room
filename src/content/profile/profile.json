@@ -3,7 +3,62 @@
     "id": "ja",
     "name": "okome（cir-arc-tsnine）",
     "summary": "音楽やったりゲームの検証やなんかいろいろつくったりします。",
-    "bio": "ギターの音作りを詰めたり、ゲームの数字を測ってみたり、気になったことはとりあえず手を動かして確かめたくなるタイプです。このおへやには、そうして集めた記録や作ったものを並べています。",
+    "bio": "ギターの音作りを詰めたり、ゲームの数字を測ってみたり、気になったことはとりあえず手を動かして確かめたりしてます。このおへやには、そうして集めた記録や作ったものを並べてます。",
+    "music": [
+      "始めたきっかけは、当時『銀魂』のOP曲にハマって弾けるようになりたい、という些細な理由で、最初は親戚から譲り受けたエレアコで練習し、2015年1月頃に初めてエレキギターを購入。",
+      "その後YouTubeやニコ動で演奏動画を漁り、もやし氏の演奏動画を見てから第一目標となった。2017年頃からYouTubeにも演奏動画を投稿するように。",
+      "さらにギター歴を重ねてからはBABYMETALのバックバンドである神バンドのギタリストから屈伸ピッキングを学んだり、エモーショナルな演奏が印象的なa2c氏と164氏のスタイルに強い影響を受けてレガートフレーズや幅の多いビブラートを多用するようになった。"
+    ],
+    "musicPhotos": {
+      "firstGuitars": {
+        "alt": "ナチュラル仕上げとサンバースト仕上げのギターが並んでいる",
+        "name": "CoolZ ZTE-M10R（右）／ Fender Japan Exclusive Classic 70s Telecaster NAT/M（TL71/ASH、左）",
+        "description": "最初に買ったのはCoolZのテレキャスターモデル。Fender Japanはその次に手に入れたもの。"
+      },
+      "arcStandard": {
+        "alt": "黒い背景に青い木目のエレキギター",
+        "bodyAlt": "青い木目と金属パーツが見えるエレキギターのボディのアップ",
+        "name": "T’s Guitars Arc-STD VS-100N (Trans Blue Denim 4A Flame Maple)",
+        "description": "今のメインギター。島村楽器オンラインストアで見つけて「今買わなきゃ後悔する」と勢いで購入したもの。"
+      },
+      "kemper": {
+        "alt": "机の上に置いたKemperの前面パネル",
+        "name": "Kemper PROFILER HEAD",
+        "description": "普段の音作りとRecで現在も使用。2018年、ギタリストの藤岡幹大氏が亡くなった衝動で購入したもの。"
+      }
+    },
+    "moreGuitars": {
+      "gibsonSg": {
+        "alt": "スタンドに立てた黒いSG",
+        "name": "Gibson SG Standard 2016 T",
+        "description": "DOESやAC/DCのAngus Youngに影響を受けて手に入れた一本。"
+      },
+      "freedomRsTe": {
+        "alt": "カーテンの前に立てた黒いテレキャスタータイプのギター",
+        "name": "Freedom Custom Guitar Research RS-TE",
+        "description": "これまで手にしてきたテレキャスタータイプの中で、いちばん作りが良いと感じた一本。"
+      },
+      "leda8": {
+        "alt": "椅子に置いた白いヘッドレス8弦ギター",
+        "name": ".strandberg* Leda 8",
+        "description": "BABYMETALの神バンドで知ったLeda氏に憧れて手に入れた8弦ギター。"
+      },
+      "mf9": {
+        "alt": "ハードケースに入った赤と黒の9弦ギター",
+        "name": "E-II MF-9 BABYMETAL",
+        "description": "BABYMETALと神バンドに憧れて手に入れた9弦ギター。"
+      },
+      "suhrModernPro": {
+        "alt": "ハードケースに横たわる、緑がかった木目のギター",
+        "name": "Suhr Modern Pro",
+        "description": "Arc-STDの前にメインで使っていた、モダンな仕様のギター。"
+      },
+      "donGrosh": {
+        "alt": "ハードケースに横たわる、木目のボディと白いピックガードのギター",
+        "name": "Don Grosh NOS MT",
+        "description": "ボリュームノブの位置が弾き方に合わず、自分が弾きやすいギターを考えるきっかけになった一本。"
+      }
+    },
     "activities": ["音楽（ギターを弾く・NEUTRINOなど）", "開発（プログラミング）", "ゲーム"],
     "works": [
       {
@@ -14,6 +69,7 @@
     ],
     "links": [
       {
+        "id": "youtube",
         "label": "YouTube（cir*）",
         "url": "https://www.youtube.com/channel/UCfwV2t6PYQ--dknV_XfpUWw"
       },
@@ -27,7 +83,62 @@
     "id": "en",
     "name": "okome（cir-arc-tsnine）",
     "summary": "I make music, test things in games, and build all sorts of stuff.",
-    "bio": "I dial in guitar tones, measure numbers in games, and generally want to try things with my own hands whenever something catches my interest. This room is where I keep the notes and projects that come out of it.",
+    "bio": "I dial in guitar tones, measure things in games, and get hands-on whenever something makes me curious. This room is where I keep the notes I’ve collected and the things I’ve made along the way.",
+    "music": [
+      "I got into guitar because I loved the opening songs from Gintama and wanted to play them myself. I started out on an acoustic-electric guitar a relative had passed on to me, then bought my first electric guitar around January 2015.",
+      "I spent a lot of time digging through guitar videos on YouTube and Niconico. After seeing Moyashi’s videos, I made it my first goal to play like Moyashi. Around 2017, I started posting my own guitar videos on YouTube.",
+      "As I got further into guitar, the guitarists in BABYMETAL’s backing band, the Kami Band, inspired me to learn how to pick by flexing my thumb. I was also drawn to the expressive playing of a2c and 164, and their styles got me using a lot more legato and wide vibrato."
+    ],
+    "musicPhotos": {
+      "firstGuitars": {
+        "alt": "Two guitars side by side, one with a natural wood finish and one with a sunburst finish",
+        "name": "CoolZ ZTE-M10R (right) / Fender Japan Exclusive Classic 70s Telecaster NAT/M (TL71/ASH, left)",
+        "description": "The CoolZ Telecaster-style guitar was the first one I bought. The Fender Japan was my next guitar."
+      },
+      "arcStandard": {
+        "alt": "An electric guitar with a blue figured maple top against a black background",
+        "bodyAlt": "Close-up of the guitar body, showing the blue wood grain and metal hardware",
+        "name": "T’s Guitars Arc-STD VS-100N (Trans Blue Denim 4A Flame Maple)",
+        "description": "My main guitar today. I spotted it on Shimamura Music’s online store and bought it on impulse, thinking I’d regret it if I didn’t buy it right then."
+      },
+      "kemper": {
+        "alt": "The front panel of the Kemper sitting on a desk",
+        "name": "Kemper PROFILER HEAD",
+        "description": "I still use it to shape my guitar tones and record. I bought it on impulse in 2018 after guitarist Mikio Fujioka passed away."
+      }
+    },
+    "moreGuitars": {
+      "gibsonSg": {
+        "alt": "A black SG on a guitar stand",
+        "name": "Gibson SG Standard 2016 T",
+        "description": "I got this one because of DOES and Angus Young of AC/DC."
+      },
+      "freedomRsTe": {
+        "alt": "A black Telecaster-style guitar standing in front of curtains",
+        "name": "Freedom Custom Guitar Research RS-TE",
+        "description": "Of all the Telecaster-style guitars I’ve owned, this one felt the best built."
+      },
+      "leda8": {
+        "alt": "A white headless eight-string guitar resting on a chair",
+        "name": ".strandberg* Leda 8",
+        "description": "I got this eight-string after discovering Leda through BABYMETAL’s Kami Band."
+      },
+      "mf9": {
+        "alt": "A red and black nine-string guitar in its hard case",
+        "name": "E-II MF-9 BABYMETAL",
+        "description": "I got this nine-string because I admired BABYMETAL and the Kami Band."
+      },
+      "suhrModernPro": {
+        "alt": "A guitar with a green-toned figured top lying in its hard case",
+        "name": "Suhr Modern Pro",
+        "description": "A guitar with modern specs that I used as my main instrument before the Arc-STD."
+      },
+      "donGrosh": {
+        "alt": "A guitar with a figured top and a white pickguard lying in its hard case",
+        "name": "Don Grosh NOS MT",
+        "description": "The volume knob got in the way when I played, which made me think about what makes a guitar comfortable for me."
+      }
+    },
     "activities": ["Music (guitar, NEUTRINO, and more)", "Development (programming)", "Games"],
     "works": [
       {
@@ -38,6 +149,7 @@
     ],
     "links": [
       {
+        "id": "youtube",
         "label": "YouTube (cir*)",
         "url": "https://www.youtube.com/channel/UCfwV2t6PYQ--dknV_XfpUWw"
       },

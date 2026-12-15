@@ -315,6 +315,12 @@ const httpsUrl = z
   .url()
   .refine((url) => url.startsWith('https://'), 'リンクは https:// で始めてください。');
 
+const profilePhotoText = z.object({
+  alt: z.string().min(1),
+  name: z.string().min(1),
+  description: z.string().min(1),
+});
+
 // 管理人のプロフィール。`id` は表示言語（ja / en）。
 const profile = defineCollection({
   loader: file('./src/content/profile/profile.json'),
@@ -325,6 +331,17 @@ const profile = defineCollection({
     summary: z.string().min(1),
     // 「管理人とおへや」ページに出す自己紹介
     bio: z.string().min(1),
+    // 「音楽とギター」の紹介文
+    music: z.tuple([z.string().min(1), z.string().min(1), z.string().min(1)]),
+    musicPhotos: z.object({
+      firstGuitars: profilePhotoText,
+      arcStandard: profilePhotoText.extend({ bodyAlt: z.string().min(1) }),
+      kemper: profilePhotoText,
+    }),
+    moreGuitars: z.record(
+      z.enum(['gibsonSg', 'freedomRsTe', 'leda8', 'mf9', 'suhrModernPro', 'donGrosh']),
+      profilePhotoText,
+    ),
     // 普段やっていること
     activities: z.array(z.string().min(1)).default([]),
     // つくったもの（サイト外で公開しているもの）
@@ -338,7 +355,11 @@ const profile = defineCollection({
       )
       .default([]),
     // 活動しているところ
-    links: z.array(z.object({ label: z.string().min(1), url: httpsUrl })).default([]),
+    links: z
+      .array(
+        z.object({ id: z.string().min(1).optional(), label: z.string().min(1), url: httpsUrl }),
+      )
+      .default([]),
   }),
 });
 
