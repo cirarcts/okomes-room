@@ -6,17 +6,19 @@
     "frameRate": 59.94
   },
   "events": {
-    "startSec": 15.182,
+    "startSec": 11.211,
     "lastHpChangeSec": 304.805,
     "resetSec": 305.238
   },
   "durations": {
-    "toResetSec": 290.056,
-    "toLastHpChangeSec": 289.623
+    "toResetSec": 294.027,
+    "toLastHpChangeSec": 293.594
   },
   "finalHpPercent": 0.7,
   "hpPercent": [
-    [15.182, 99.4],
+    [11.211, 99.7],
+    [11.311, 99.5],
+    [11.678, 99.4],
     [15.449, 98.1],
     [17.684, 98.0],
     [17.851, 97.4],
@@ -215,10 +217,10 @@
     [304.805, 0.7]
   ],
   "quality": {
-    "fightFrames": 17386,
-    "rejectedFrames": 214,
+    "fightFrames": 17624,
+    "rejectedFrames": 216,
     "rejectedRatio": 0.0123,
-    "medianConfidence": 0.898,
+    "medianConfidence": 0.899,
     "hudOffsetPx": [21, 3],
     "barFilledPoints": 0
   }
