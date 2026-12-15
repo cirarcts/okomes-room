@@ -2,6 +2,7 @@ import { useMemo, useRef, useState, type ComponentProps } from 'react';
 
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 import {
+  displayedElapsed,
   elapsedToVideo,
   hpSnapshot,
   measurementPhase,
@@ -118,8 +119,11 @@ export default function HpExplorer({ series, videos, labels }: Props) {
             >
               {labels.video[phase]}
             </span>
-            {phase === 'measuring' && elapsed !== null && (
-              <span className="font-mono text-lg tabular-nums">{formatDuration(elapsed)}</span>
+            {/* 計測時間は常に出す（計測前は0、計測の後は計測時間で止める） */}
+            {videoSec !== null && (
+              <span className="font-mono text-lg tabular-nums">
+                {formatDuration(displayedElapsed(videoSec, video.timeline))}
+              </span>
             )}
             {hp !== null && (
               <span className="font-mono text-lg tabular-nums">HP {hp.toFixed(1)}%</span>
