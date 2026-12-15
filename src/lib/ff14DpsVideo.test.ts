@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
 import {
+  displayedElapsed,
   elapsedToVideo,
   hpSnapshot,
   measurementPhase,
@@ -56,6 +57,28 @@ describe('measurementPhase', () => {
 
   it('offsetSec を引いた録画の時刻で判定する', () => {
     expect(measurementPhase(7.3, { ...timeline, offsetSec: 0.2 })).toBe('before');
+  });
+});
+
+describe('displayedElapsed', () => {
+  it('計測前は0', () => {
+    expect(displayedElapsed(0, timeline)).toBe(0);
+    expect(displayedElapsed(7.189, timeline)).toBe(0);
+  });
+
+  it('計測中は開始からの経過秒', () => {
+    expect(displayedElapsed(7.19, timeline)).toBeCloseTo(0);
+    expect(displayedElapsed(100, timeline)).toBeCloseTo(92.81);
+  });
+
+  it('計測の後はリセットまでの時間で止める', () => {
+    expect(displayedElapsed(281.514, timeline)).toBeCloseTo(274.324);
+    expect(displayedElapsed(289, timeline)).toBeCloseTo(274.324);
+  });
+
+  it('offsetSec を引いた録画の時刻で求める', () => {
+    expect(displayedElapsed(7.39, { ...timeline, offsetSec: 0.2 })).toBe(0);
+    expect(displayedElapsed(100.2, { ...timeline, offsetSec: 0.2 })).toBeCloseTo(92.81);
   });
 });
 

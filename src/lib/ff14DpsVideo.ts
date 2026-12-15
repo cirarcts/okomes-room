@@ -44,6 +44,15 @@ export function measurementPhase(videoSec: number, timeline: VideoTimeline): Mea
   return 'after';
 }
 
+/**
+ * 計測状況に出す経過時間。計測前は0、計測中は開始からの経過秒、
+ * 計測の後はリセットまでの時間（計測時間）で止める。
+ */
+export function displayedElapsed(videoSec: number, timeline: VideoTimeline): number {
+  const measured = timeline.resetSec - timeline.startSec;
+  return Math.min(measured, Math.max(0, videoToElapsed(videoSec, timeline)));
+}
+
 /** 録画の時刻を、タイムラインのバー上の位置（0〜100%）にする。 */
 export function timelinePercent(recordingSec: number, timeline: VideoTimeline): number {
   if (timeline.durationSec <= 0) return 0;
