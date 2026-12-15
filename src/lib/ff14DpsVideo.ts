@@ -80,7 +80,8 @@ export function hpSnapshot(
 ): HpSnapshotEntry[] {
   const read = (points: readonly (readonly [number, number])[]) => {
     const last = points[points.length - 1];
-    if (last && elapsedSec >= last[0]) return { hp: 0, finished: true };
+    // 録画時刻の引き算で生じる浮動小数点誤差を吸収する。
+    if (last && elapsedSec >= last[0] - 1e-9) return { hp: 0, finished: true };
     return { hp: hpAt(points, elapsedSec) ?? 100, finished: false };
   };
   const current = series.find((s) => s.id === currentId);

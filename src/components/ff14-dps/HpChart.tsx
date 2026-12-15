@@ -3,6 +3,7 @@ import {
   DataZoomComponent,
   GridComponent,
   MarkLineComponent,
+  MarkAreaComponent,
   TooltipComponent,
   type DataZoomComponentOption,
   type GridComponentOption,
@@ -11,10 +12,12 @@ import {
 } from 'echarts/components';
 import { init, use as registerEcharts, type ComposeOption, type ECharts } from 'echarts/core';
 import { SVGRenderer } from 'echarts/renderers';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 
+import { burstWindows, damageGap, formatGap } from '../../lib/ff14DamageGap';
+import { dpsSeries, estimatedDpsAt, formatDps, type DpsWindow } from '../../lib/ff14EstimatedDps';
 import { chartColorToken } from './chartColors';
 import { panRange, zoomRange, ZOOM_LEVELS, type ZoomRange } from './chartZoom';
 
@@ -25,6 +28,7 @@ registerEcharts([
   TooltipComponent,
   DataZoomComponent,
   MarkLineComponent,
+  MarkAreaComponent,
   SVGRenderer,
 ]);
 
@@ -79,9 +83,15 @@ export interface HpChartSeries {
 
 interface Props {
   series: HpChartSeries[];
+  hidden: ReadonlySet<string>;
+  onToggle: (id: string) => void;
+  /** 火力差の表示間隔。0は全変化点。 */
+  gapInterval?: number;
+  dpsWindow?: DpsWindow;
   labels: {
     /** 表示切り替えのグループ名 */
     toggle: string;
+    burst: string;
     xAxis: string;
     yAxis: string;
     /** グラフ全体の説明（スクリーンリーダー向け） */
@@ -124,9 +134,13 @@ function formatElapsed(seconds: number): string {
   return `${minutes}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
 }
 
-/** 木人のHP推移を重ねて表示する。系列はチェックボックスで表示を切り替える。 */
+/** 木人のHP推移・累積火力差・推定DPSを重ねて表示する。系列はチェックボックスで表示を切り替える。 */
 export default function HpChart({
   series,
+  hidden,
+  onToggle,
+  gapInterval,
+  dpsWindow,
   labels,
   cursor = null,
   onSeek,
@@ -134,8 +148,23 @@ export default function HpChart({
 }: Props) {
   const containerRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<ECharts | null>(null);
-  // 非表示にした系列。後から加わった系列（録画を選んだテイクなど）は表示する。
-  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  const dps = dpsWindow !== undefined;
+  const gap = gapInterval !== undefined;
+  const base = gap ? series.find((s) => s.id === highlightId)?.points : undefined;
+  // HPグラフは表示中の最長記録まで、火力差は基準の録画まで帯を描く。
+  const end =
+    base?.at(-1)?.[0] ??
+    Math.max(0, ...series.map((s) => (hidden.has(s.id) ? 0 : (s.points.at(-1)?.[0] ?? 0))));
+  // 表示だけを間引く。ツールチップでは他の系列の終了時刻でも元のHPから差を求める。
+  const plotted = useMemo(
+    () =>
+      series.map((s) => {
+        if (dpsWindow !== undefined) return dpsSeries(s.points, dpsWindow);
+        if (base && gapInterval !== undefined) return damageGap(base, s.points, gapInterval);
+        return s.points;
+      }),
+    [series, base, gapInterval, dpsWindow],
+  );
   // 軸ごとの倍率（ZOOM_LEVELS の添字）。拡大中の位置はグラフ側（dataZoom）が持つ。
   const [xLevel, setXLevel] = useState(0);
   const [yLevel, setYLevel] = useState(0);
@@ -233,27 +262,42 @@ export default function HpChart({
         nameLocation: 'middle',
         nameGap: 28,
         min: 0,
-        max: 'dataMax',
-        axisLabel: { formatter: (value: number) => formatElapsed(value) },
-        axisLine: { lineStyle: { color: muted } },
+        max: end || 'dataMax',
+        // 全体表示ではバーストの目安を読み取りやすいように毎分の目盛りを出す。
+        interval: (!xZoomed ? 60 : null) as number,
+        axisLabel: {
+          color: muted,
+          hideOverlap: true,
+          formatter: (value: number) => formatElapsed(value),
+        },
+        axisLine: { onZero: !gap, lineStyle: { color: muted } },
         splitLine: { show: false },
       },
       yAxis: {
         type: 'value',
         name: labels.yAxis,
-        min: 0,
-        max: 100,
+        min: gap ? undefined : 0,
+        max: gap || dps ? undefined : 100,
         // 全体表示では25刻み。拡大中はEChartsに切りのよい間隔を選ばせ、
         // 範囲の端（例：40.2）の目盛りは出さない。
         // interval は型上 number のみだが、null で自動に戻せる
-        interval: (yZoomed ? null : 25) as number,
+        interval: (gap || dps || yZoomed ? null : 25) as number,
         splitNumber: 5,
-        axisLabel: { showMinLabel: !yZoomed, showMaxLabel: !yZoomed },
+        axisLabel: {
+          color: muted,
+          showMinLabel: !yZoomed,
+          showMaxLabel: !yZoomed,
+          formatter: dps
+            ? (value: number) => (value >= 1000 ? value / 1000 + 'k' : String(value))
+            : undefined,
+        },
         axisLine: { show: true, lineStyle: { color: muted } },
         splitLine: { lineStyle: { color: muted, opacity: 0.2 } },
       },
       tooltip: {
         trigger: 'axis',
+        confine: true,
+        extraCssText: 'max-width:100%;white-space:normal;font-size:12px;',
         backgroundColor: surface,
         borderColor: muted,
         textStyle: { color: fg },
@@ -263,20 +307,30 @@ export default function HpChart({
           // trigger: 'axis' のときは指した軸の値が axisValue に入る（型定義にはない）
           const { axisValue } = (first ?? {}) as { axisValue?: unknown };
           const elapsed = Number(axisValue ?? 0);
+          const baseHp = base && hpAt(base, elapsed);
           const rows = series.flatMap((s, index) => {
             const hp = visible(s.id) ? hpAt(s.points, elapsed) : null;
-            if (hp === null) return [];
+            if (hp === null || baseHp === null) return [];
+            const rate =
+              dpsWindow === undefined ? null : estimatedDpsAt(s.points, elapsed, dpsWindow);
+            if (dps && rate === null) return [];
+            const value = dps
+              ? formatDps(rate) + ' DPS'
+              : baseHp !== undefined
+                ? formatGap(Math.round((baseHp - hp) * 10) / 10)
+                : hp.toFixed(1) + '%';
             const color = escapeHtml(cssColor(chartColorToken(index)));
             return [
               `<div style="display:flex;gap:12px;justify-content:space-between">` +
                 `<span><span style="color:${color}">●</span> ${escapeHtml(s.label)}</span>` +
-                `<strong>${hp.toFixed(1)}%</strong></div>`,
+                `<strong style="white-space:nowrap">${value}</strong></div>`,
             ];
           });
           return [`<div>${escapeHtml(formatDuration(elapsed))}</div>`, ...rows].join('');
         },
         axisPointer: {
           type: 'line',
+          snap: gap || dps,
           label: { show: false },
           lineStyle: { color: muted },
         },
@@ -308,15 +362,16 @@ export default function HpChart({
           id: s.id,
           name: s.label,
           type: 'line',
-          // 値はその時刻から次の変化まで続く
-          step: 'end',
+          // 推定DPSと間引いた火力差は折れ線、全変化点とHPは階段状に描く
+          step: dps || gapInterval ? false : 'end',
           showSymbol: false,
-          data: visible(s.id) ? s.points : [],
+          data: visible(s.id) ? plotted[index] : [],
           // 強調中は、その系列を太く手前に、ほかを薄くする
           z: s.id === highlighted ? 3 : 2,
           lineStyle: {
-            width: s.id === highlighted ? HIGHLIGHT_LINE_WIDTH : LINE_WIDTH,
-            opacity: highlighted === null || s.id === highlighted ? 1 : DIMMED_OPACITY,
+            type: gap && s.id === highlighted ? 'dashed' : 'solid',
+            width: !gap && s.id === highlighted ? HIGHLIGHT_LINE_WIDTH : LINE_WIDTH,
+            opacity: gap || highlighted === null || s.id === highlighted ? 1 : DIMMED_OPACITY,
           },
           color: cssColor(chartColorToken(index)),
         })),
@@ -325,6 +380,13 @@ export default function HpChart({
           type: 'line',
           data: [],
           silent: true,
+          markArea: {
+            silent: true,
+            animation: false,
+            label: { show: false },
+            itemStyle: { color: cssColor('--color-warm'), opacity: 0.13 },
+            data: burstWindows(end).map(([start, stop]) => [{ xAxis: start }, { xAxis: stop }]),
+          },
           markLine: {
             symbol: 'none',
             silent: true,
@@ -339,7 +401,21 @@ export default function HpChart({
     // 系列の増減を反映するため、系列は置き換える
     chart.setOption(option, { replaceMerge: ['series'] });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- visible は hidden から決まる
-  }, [series, labels, hidden, highlighted, xZoomed, yZoomed]);
+  }, [
+    series,
+    labels,
+    hidden,
+    highlighted,
+    xZoomed,
+    yZoomed,
+    gap,
+    gapInterval,
+    end,
+    base,
+    plotted,
+    dps,
+    dpsWindow,
+  ]);
 
   // 再生位置の縦線。再生中は頻繁に変わるため、縦線だけを更新する。
   // グラフを組み直したときは、上の処理が今の再生位置で引き直す。
@@ -358,17 +434,15 @@ export default function HpChart({
     else setYLevel(level);
   }
 
-  function toggle(id: string) {
-    setHidden((current) => {
-      const next = new Set(current);
-      if (next.has(id)) next.delete(id);
-      else next.add(id);
-      return next;
-    });
-  }
-
   return (
     <div className="grid gap-4">
+      <p className="flex items-center gap-2 text-sm text-muted">
+        <span
+          aria-hidden="true"
+          className="h-4 w-5 shrink-0 rounded-sm border border-warm/50 bg-warm/15"
+        />
+        {labels.burst}
+      </p>
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">{labels.toggle}</legend>
         {series.map((s, index) => (
@@ -382,7 +456,7 @@ export default function HpChart({
               type="checkbox"
               className="size-4 accent-accent"
               checked={visible(s.id)}
-              onChange={() => toggle(s.id)}
+              onChange={() => onToggle(s.id)}
             />
             <span
               aria-hidden="true"
@@ -429,7 +503,7 @@ export default function HpChart({
         ref={containerRef}
         role="img"
         aria-label={labels.description}
-        className={`h-72 w-full sm:h-96 ${onSeek ? 'cursor-pointer' : ''}`}
+        className={`h-72 w-full overflow-hidden sm:h-96 ${onSeek ? 'cursor-pointer' : ''}`}
       />
     </div>
   );

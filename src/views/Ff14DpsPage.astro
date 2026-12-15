@@ -4,6 +4,8 @@ import { getCollection, getEntry } from 'astro:content';
 import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
+import { burstWindows } from '../lib/ff14DamageGap';
+import { averageDps, burstBreakdown, formatDps } from '../lib/ff14EstimatedDps';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
 
@@ -32,6 +34,24 @@ const copy = {
     lead: '同じ条件で木人を削り切るまでの時間を計り、ジョブごとの単体火力を比べます。時間は録画を自動で解析して求めています。',
     trialNotice:
       '現在の記録はすべて試験記録です。解析ツールと撮影条件の確認のために録画したもので、測定条件はまだそろえていません。ジョブの優劣の比較には使えません。',
+    dps: {
+      label: '推定DPS',
+      live: '推定DPS（累積平均）',
+      title: '推定DPSの推移',
+      mode: '集計範囲',
+      cumulative: '累積平均',
+      rolling: '直近{n}秒',
+      note: '累積平均は計測開始から、直近平均は指定した秒数分のダメージから計算します。1秒刻みで表示します。短い区間ほどHP表示の丸めや読み取り漏れの影響を受けます。',
+    },
+    dpsNote:
+      '推定DPSは木人の総HP（9,415,000）を計測秒数で割った値です。最後の攻撃で残りHPを超えたダメージは含みません。',
+    burstTitle: 'バースト区間別の推定DPS',
+    burstNote:
+      '各ジョブの最速記録で、毎分05秒から20秒間の平均を比較します。区間外はそれ以外の時間をまとめた平均です。',
+    partial:
+      '* は20秒に満たない区間です。併記した秒数で平均を求めています。区間開始までに計測が終了した場合は「—」を表示します。',
+    outside: '区間外',
+    opener: '開幕',
     comparison: 'ジョブ比較',
     comparisonCaption: 'ジョブごとの最速記録（計測時間の短い順）',
     rank: '順位',
@@ -56,7 +76,7 @@ const copy = {
     zoomReset: '全体を表示',
     chartDescription:
       '木人のHP%の推移を、ジョブごとに重ねた折れ線グラフ。数値はジョブ比較の表を参照してください。',
-    videoTitle: '録画とHPの推移',
+    videoTitle: '録画とHP・火力の推移',
     videoNote:
       '録画を再生すると、計測区間のバーとグラフの縦線が再生位置に合わせて動きます。選んでいる録画の記録は、グラフで太く手前に表示します。録画には計測の前後も含まれます。',
     videoSelect: '録画を選ぶ',
@@ -70,9 +90,21 @@ const copy = {
     jumpStart: '計測開始',
     jumpLastHit: 'HPが最後に減った時点',
     jumpReset: 'リセット',
-    snapshotTitle: '同じ経過時間の各記録のHP',
+    burst: 'バースト目安　毎分05秒〜25秒の20秒間',
+    damageGap: {
+      title: '火力差の推移',
+      base: '基準',
+      axis: '差 (pt)',
+      interval: '表示間隔',
+      seconds: '秒',
+      all: '全変化点',
+      note: '＋は比較ジョブが先行、−は基準の録画が先行。木人のHPを削った割合の差を示し、どちらかが削り切ると比較を終了します。括弧内は推定ダメージ差です。',
+      description:
+        '選択中の録画を基準に、各ジョブの累積ダメージ差をHPのパーセントポイントで示した折れ線グラフ。',
+    },
+    snapshotTitle: '同じ経過時間のHPと推定DPS（累積平均）',
     snapshotCurrent: '再生中',
-    snapshotFinished: '削り切り',
+    snapshotFinished: '計測終了',
     snapshotDiffNote: '差は再生中の記録とのHP%の差（マイナスは先行）',
     videoCredit: '録画はYouTubeで限定公開しています。',
     records: 'すべての記録',
@@ -102,6 +134,24 @@ const copy = {
     lead: 'How long does each job take to bring down the same striking dummy under the same conditions? This exhibit compares single-target damage by job. Times are measured automatically from gameplay recordings.',
     trialNotice:
       'All current records are trial takes. They were recorded to test the analyzer and the recording setup, before the conditions were standardized, so they should not be used to rank jobs.',
+    dps: {
+      label: 'Estimated DPS',
+      live: 'Estimated DPS (cumulative)',
+      title: 'Estimated DPS over time',
+      mode: 'Average',
+      cumulative: 'Cumulative',
+      rolling: 'Last {n}s',
+      note: 'Cumulative DPS starts with the first hit. Rolling DPS covers the selected number of seconds. The chart samples once per second. Rounding and missed HP readings affect shorter windows more.',
+    },
+    dpsNote:
+      'Estimated DPS divides the dummy’s 9,415,000 HP by the measured time in seconds. It excludes damage beyond the dummy’s remaining HP on the final hit.',
+    burstTitle: 'Estimated DPS by burst window',
+    burstNote:
+      'Each job’s fastest take is split into 20-second windows starting five seconds into each minute. Outside is the average across all remaining time.',
+    partial:
+      '* marks a partial window and shows its measured length. A dash means the take ended before that window.',
+    outside: 'Outside',
+    opener: 'Opener',
     comparison: 'Job comparison',
     comparisonCaption: 'Fastest record per job, sorted by time',
     rank: 'Rank',
@@ -127,7 +177,7 @@ const copy = {
     zoomReset: 'Show all',
     chartDescription:
       "Line chart of the dummy's HP% over time for each job. See the job comparison table for the values.",
-    videoTitle: 'Recording and HP over time',
+    videoTitle: 'Recording, HP and damage over time',
     videoNote:
       "While a recording plays, the measurement bar and the line on the chart follow the playback position. The selected recording's line is drawn thicker and in front. Recordings also include time before and after the measurement.",
     videoSelect: 'Recording',
@@ -142,9 +192,21 @@ const copy = {
     jumpStart: 'Start',
     jumpLastHit: 'Last HP drop',
     jumpReset: 'Reset',
-    snapshotTitle: 'HP of every record at the same elapsed time',
+    burst: 'Estimated burst windows · From 0:05 to 0:25 and every minute thereafter',
+    damageGap: {
+      title: 'Damage gap over time',
+      base: 'Baseline',
+      axis: 'Gap (pt)',
+      interval: 'Interval',
+      seconds: ' s',
+      all: 'All changes',
+      note: 'Positive values mean the other job is ahead. Negative values mean the selected recording is ahead. Each line shows the gap in HP depleted until either job finishes. Parentheses show estimated damage differences.',
+      description:
+        'Cumulative damage compared with the selected recording in percentage points of dummy HP.',
+    },
+    snapshotTitle: 'HP and estimated DPS (cumulative) at the same elapsed time',
     snapshotCurrent: 'Playing',
-    snapshotFinished: 'Depleted',
+    snapshotFinished: 'Finished',
     snapshotDiffNote: 'Difference in HP% from the playing record (negative means ahead).',
     videoCredit: 'Recordings are unlisted videos on YouTube.',
     records: 'All records',
@@ -255,6 +317,8 @@ const videos: TakeVideo[] = records
       : [],
   );
 
+const breakdowns = chartSeries.map((s) => burstBreakdown(s.points));
+const windows = burstWindows(Math.max(0, ...chartSeries.map((s) => s.points.at(-1)?.[0] ?? 0)));
 const title = 'FINAL FANTASY XIV DPS Analyzer';
 ---
 
@@ -295,7 +359,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
           {copy.comparison}
         </h2>
         <div class="border-muted/25 overflow-x-auto rounded-lg border">
-          <table class="w-full min-w-[40rem] text-left text-sm">
+          <table class="w-full min-w-[46rem] text-left text-sm whitespace-nowrap">
             <caption class="sr-only">{copy.comparisonCaption}</caption>
             <thead class="bg-subtle text-muted">
               <tr>
@@ -310,6 +374,9 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                 </th>
                 <th scope="col" class="px-4 py-3 text-right font-semibold">
                   {copy.time}
+                </th>
+                <th scope="col" class="px-4 py-3 text-right font-semibold">
+                  {copy.dps.label}
                 </th>
                 <th scope="col" class="px-4 py-3 text-right font-semibold">
                   {copy.gap}
@@ -336,6 +403,9 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                   <td class="px-4 py-3 text-right font-mono tabular-nums">
                     {formatDuration(result.best.durationSec)}
                   </td>
+                  <td class="text-accent px-4 py-3 text-right font-mono font-semibold tabular-nums">
+                    {formatDps(averageDps(result.best.durationSec))}
+                  </td>
                   <td class="text-muted px-4 py-3 text-right font-mono tabular-nums">
                     {result.gapSec === 0 ? '—' : `+${seconds(result.gapSec)}`}
                   </td>
@@ -360,7 +430,10 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
             </tbody>
           </table>
         </div>
-        <p class="text-muted text-sm">{copy.relativeNote}</p>
+        <div class="text-muted grid gap-1 text-sm">
+          <p>{copy.dpsNote}</p>
+          <p>{copy.relativeNote}</p>
+        </div>
       </section>
     )}
 
@@ -377,7 +450,10 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
             series={chartSeries}
             videos={videos}
             labels={{
+              dps: copy.dps,
+              gap: copy.damageGap,
               chart: {
+                burst: copy.burst,
                 toggle: copy.toggle,
                 xAxis: copy.xAxis,
                 yAxis: copy.yAxis,
@@ -407,6 +483,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
               },
               snapshot: {
                 title: copy.snapshotTitle,
+                dps: copy.dps.label,
                 current: copy.snapshotCurrent,
                 finished: copy.snapshotFinished,
                 diffNote: copy.snapshotDiffNote,
@@ -415,6 +492,75 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
           />
         </div>
         {videos.length > 0 && <p class="text-muted text-xs">{copy.videoCredit}</p>}
+      </section>
+    )}
+
+    {comparison && windows.length > 0 && (
+      <section class="grid min-w-0 gap-4" aria-labelledby="ff14-burst">
+        <h2 id="ff14-burst" class="text-xl font-semibold sm:text-2xl">
+          {copy.burstTitle}
+        </h2>
+        <p class="text-sm text-muted">{copy.burstNote}</p>
+        <div
+          class="overflow-x-auto rounded-lg border border-muted/25"
+          role="region"
+          aria-label={copy.burstTitle}
+        >
+          <table class="w-full text-right text-sm whitespace-nowrap">
+            <caption class="sr-only">{copy.burstTitle}</caption>
+            <thead class="bg-subtle text-muted">
+              <tr>
+                <th scope="col" class="sticky left-0 bg-subtle px-3 py-3 text-left">
+                  {copy.job}
+                </th>
+                {windows.map(([start], i) => (
+                  <th scope="col" class="px-3 py-3 font-semibold">
+                    <span class="text-warm">
+                      {i === 0
+                        ? copy.opener
+                        : Math.floor(start / 60) * 60 + (locale === 'ja' ? '秒' : 's')}
+                    </span>
+                    <span class="mt-1 block font-mono text-xs font-normal">
+                      {i}:05–{i}:25
+                    </span>
+                  </th>
+                ))}
+                <th scope="col" class="px-3 py-3">
+                  {copy.outside}
+                </th>
+              </tr>
+            </thead>
+            <tbody class="divide-y divide-muted/15 bg-surface font-mono tabular-nums">
+              {comparison.results.map(({ job }, index) => {
+                const { bursts, outside } = breakdowns[index];
+                return (
+                  <tr>
+                    <th
+                      scope="row"
+                      class="sticky left-0 bg-surface px-3 py-3 text-left font-sans font-semibold"
+                    >
+                      <span class="sm:hidden">{job}</span>
+                      <span class="hidden sm:inline">{jobName(job)}</span>
+                    </th>
+                    {windows.map((_, i) => {
+                      const burst = bursts[i];
+                      return (
+                        <td class="px-3 py-3">
+                          {burst ? formatDps(burst.dps) : '—'}
+                          {burst && burst.seconds < 20 && (
+                            <span class="block text-xs text-warm">* {seconds(burst.seconds)}</span>
+                          )}
+                        </td>
+                      );
+                    })}
+                    <td class="bg-accent/5 px-3 py-3 text-accent">{formatDps(outside)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+        <p class="text-xs text-muted">{copy.partial}</p>
       </section>
     )}
 
