@@ -52,5 +52,70 @@
       "id": "7U5nwc_XOXg",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261215-060442",
+    "job": "PCT",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "0G88Ti23iV0",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261215-061057",
+    "job": "SMN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "VtIDhrIWhBs",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261215-061732",
+    "job": "BLM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "W_89OZ6zZDA",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261215-074344",
+    "job": "SAM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "b9HyS4wEqCI",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261215-075839",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "nHzxsmr8t0Q",
+      "offsetSec": 0
+    }
   }
 ]
