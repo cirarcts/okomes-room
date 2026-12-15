@@ -25,10 +25,11 @@ def _sec(x: float) -> float:
 
 def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
     fraction = hp_reader.bar_fraction(frames.bar)
-    start, reset = hp_reader.detect_fight(fraction)
+    reset = hp_reader.detect_reset(fraction)
     templates = hp_reader.build_templates(frames.text, fraction)
     percent, confidence = hp_reader.read_percent(frames.text, templates)
-    series = hp_reader.clean_series(frames.times, percent, confidence, fraction, start, reset)
+    series = hp_reader.clean_series(frames.times, percent, confidence, fraction, reset)
+    start = series.start_index
     series = hp_reader.fill_tail_from_bar(series, frames.times, fraction)
 
     t_start = float(frames.times[start])

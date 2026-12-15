@@ -117,5 +117,18 @@
       "id": "nHzxsmr8t0Q",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261215-101825",
+    "job": "RDM",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-15",
+    "patch": "7.58",
+    "youtube": {
+      "id": "Rl4dFMzh5Js",
+      "offsetSec": 0
+    }
   }
 ]

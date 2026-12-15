@@ -35,7 +35,7 @@ FILLED_MIN_R, FILLED_MIN_G = 170, 120
 EMPTY_R_RANGE, EMPTY_MAX_G = (40, 110), 45
 # バーの列のうち、この割合がどちらかの色ならバーが表示されているとみなす
 BAR_PRESENT_RATIO = 0.9
-# この割合以上ならHP満タン（%の文字の代わりに「Lv100」が表示される）
+# リセット判定用。初撃ではバーが満タンに見えるため開始判定には使わない。
 FULL_FRACTION = 0.995
 # リセットとみなすのは、HPがこの割合を下回った後の満タンだけ。
 # H.264の録画では戦闘の序盤にバーの値が満タン付近で揺れる（99.4%↔99.7%）ため、それをリセットと誤認しない。
@@ -140,18 +140,9 @@ def locate_bar(regions: NDArray[np.uint8], margin: int = LOCATE_MARGIN) -> tuple
     return dx, dy
 
 
-def detect_fight(fraction: NDArray[np.float64]) -> tuple[int, int]:
-    """戦闘の開始（HPが100%を下回った最初のフレーム）と、リセット（100%に戻ったフレーム）を返す。
-
-    バーが見えないフレーム（NaN）は、減っているとも満タンとも判定しない。
-    エフェクトなどでバーが一瞬隠れても、リセットと誤認しないため。
-    リセットは、HPが RESET_ARMED_FRACTION を下回った後に満タンへ戻ったフレームとする。
-    """
+def detect_reset(fraction: NDArray[np.float64]) -> int:
+    """HPが半分を下回った後、バーが満タンに戻った最初のフレームを返す。"""
     observed = ~np.isnan(fraction)
-    damaged = np.flatnonzero(observed & (fraction < FULL_FRACTION))
-    if damaged.size == 0:
-        raise ValueError("HPが減った区間が見つかりません")
-    start = int(damaged[0])
     low = np.flatnonzero(observed & (fraction < RESET_ARMED_FRACTION))
     if low.size == 0:
         raise ValueError("HPのリセット（100%への復帰）が見つかりません（HPが半分を下回っていません）")
@@ -160,7 +151,7 @@ def detect_fight(fraction: NDArray[np.float64]) -> tuple[int, int]:
     after = np.flatnonzero(full[armed:])
     if after.size == 0:
         raise ValueError("HPのリセット（100%への復帰）が見つかりません")
-    return start, armed + int(after[0])
+    return armed + int(after[0])
 
 
 def _glyph(text: NDArray[np.float64], offset: int) -> NDArray[np.float64]:
@@ -235,7 +226,6 @@ def clean_series(
     percent: NDArray[np.float64],
     confidence: NDArray[np.float64],
     fraction: NDArray[np.float64],
-    start: int,
     reset: int,
 ) -> HpSeries:
     """読み取り値から外れ値を除き、HP%が変わった時点だけの時系列にする。
@@ -248,11 +238,13 @@ def clean_series(
     last = 100.0
     rejected = 0
     bar_percent = fraction * 100
-    for i in range(start, reset):
+    start = None
+    for i in range(reset):
         value = float(percent[i])
         stable = i + 1 < reset and percent[i + 1] == percent[i]
         if (
-            confidence[i] < MIN_CONFIDENCE
+            not 0 <= value < 100
+            or confidence[i] < MIN_CONFIDENCE
             or not stable
             # バーが見えないと下の検算ができないため、その間の読み取りは使わない
             or np.isnan(bar_percent[i])
@@ -260,12 +252,16 @@ def clean_series(
             or value < bar_percent[i] - BAR_LAG_MAX
             or value > last + 1e-6
         ):
-            rejected += 1
+            if start is not None:
+                rejected += 1
             continue
+        # バーがまだ満タンでも、最初に確定したHP%の表示フレームから計測する。
+        if start is None:
+            start = i
         if value < last - 1e-6:
             points.append(HpPoint(time=float(times[i]), percent=value))
             last = value
-    if not points:
+    if start is None:
         raise ValueError("HP%を読み取れたフレームがありません")
     return HpSeries(start_index=start, reset_index=reset, points=points, rejected_frames=rejected)
 
