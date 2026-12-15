@@ -1,3 +1,6 @@
+// 通常配置のLv100木人の総HP（docs/ff14-dps-analyzer.md）。
+export const DUMMY_HP = 9_415_000;
+
 /**
  * FF14 DPS Analyzer：木人の計測記録を、ジョブ比較とHP推移グラフ用に整える。
  * 解析ツールの出力（docs/ff14-dps-analyzer.md）と、手で書く測定条件（takes.json）を結び付ける。

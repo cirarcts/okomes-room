@@ -1,5 +1,6 @@
 import { useMemo, useRef, useState, type ComponentProps } from 'react';
 
+import { DPS_WINDOWS, playbackDps, formatDps, type DpsWindow } from '../../lib/ff14EstimatedDps';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
 import {
   displayedElapsed,
@@ -29,6 +30,24 @@ interface Props {
   videos: TakeVideo[];
   labels: {
     chart: ComponentProps<typeof HpChart>['labels'];
+    dps: {
+      live: string;
+      title: string;
+      mode: string;
+      cumulative: string;
+      rolling: string;
+      note: string;
+    };
+    gap: {
+      title: string;
+      note: string;
+      interval: string;
+      seconds: string;
+      all: string;
+      base: string;
+      axis: string;
+      description: string;
+    };
     video: {
       select: string;
       play: string;
@@ -39,7 +58,7 @@ interface Props {
       seekHint: string;
     };
     timeline: { caption: string; jumpStart: string; jumpLastHit: string; jumpReset: string };
-    snapshot: { title: string; current: string; finished: string; diffNote: string };
+    snapshot: ComponentProps<typeof HpSnapshot>['labels'];
   };
 }
 
@@ -62,23 +81,63 @@ export default function HpExplorer({ series, videos, labels }: Props) {
     [series, video],
   );
 
+  const [dpsWindow, setDpsWindow] = useState<DpsWindow>(10);
+  const dpsLabels = useMemo(
+    () => ({
+      ...labels.chart,
+      description: labels.dps.title,
+      yAxis: 'DPS',
+      zoomY: 'DPS',
+    }),
+    [labels],
+  );
+  const [interval, setIntervalSec] = useState(5);
+  const [hidden, setHidden] = useState<ReadonlySet<string>>(() => new Set());
+  function toggle(id: string) {
+    setHidden((current) => {
+      const next = new Set(current);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+  const gapLabels = useMemo(
+    () => ({
+      ...labels.chart,
+      description: labels.gap.description,
+      current: labels.gap.base,
+      yAxis: labels.gap.axis,
+      zoomY: labels.gap.axis,
+    }),
+    [labels],
+  );
+  const shared = { hidden, onToggle: toggle };
+
   if (!video) {
-    return <HpChart series={series} labels={labels.chart} />;
+    return <HpChart {...shared} series={series} labels={labels.chart} />;
   }
 
   const phase = videoSec === null ? null : measurementPhase(videoSec, video.timeline);
   const elapsed = videoSec === null ? null : videoToElapsed(videoSec, video.timeline);
+  const rate = elapsed === null ? null : playbackDps(video.points, elapsed);
   const hp = phase === 'measuring' && elapsed !== null ? hpAt(video.points, elapsed) : null;
-  // 同じ経過時間の各記録のHP%（グラフと同じ順・同じ色）
+  // 計測タイムはリセット時に止めるが、他の記録との比較は録画の再生位置に合わせて続ける。
   const snapshot =
-    phase === 'measuring' && elapsed !== null && chartSeries.length > 1
+    elapsed !== null && elapsed >= 0 && chartSeries.length > 1
       ? hpSnapshot(chartSeries, elapsed, video.id).map((entry, i) => ({
           ...entry,
           label: chartSeries[i].label,
+          dps: entry.id === video.id ? rate : playbackDps(chartSeries[i].points, elapsed),
         }))
       : null;
   const seek = (target: number) => controllerRef.current?.seek(target);
 
+  const sync = {
+    cursor: phase === 'measuring' ? elapsed : null,
+    highlightId: video.id,
+    onSeek: (target: number) => seek(elapsedToVideo(target, video.timeline)),
+  };
+  const gap = labels.gap;
   return (
     <div className="grid gap-6">
       {videos.length > 1 && (
@@ -128,6 +187,14 @@ export default function HpExplorer({ series, videos, labels }: Props) {
             {hp !== null && (
               <span className="font-mono text-lg tabular-nums">HP {hp.toFixed(1)}%</span>
             )}
+            {phase !== 'before' && (
+              <span className="flex items-baseline gap-2">
+                {labels.dps.live}
+                <strong className="font-mono text-lg text-accent tabular-nums">
+                  {formatDps(rate)}
+                </strong>
+              </span>
+            )}
           </p>
         )}
         <MeasurementTimeline
@@ -139,18 +206,83 @@ export default function HpExplorer({ series, videos, labels }: Props) {
       </div>
 
       {/* 計測区間のボタンより下に置き、表示が出入りしてもボタンの位置が動かないようにする */}
-      {snapshot && <HpSnapshot entries={snapshot} labels={labels.snapshot} />}
+      {snapshot && elapsed !== null && (
+        <HpSnapshot entries={snapshot} elapsed={elapsed} labels={labels.snapshot} />
+      )}
 
       <div className="grid gap-2">
         <p className="text-sm text-muted">{labels.video.seekHint}</p>
-        <HpChart
-          series={chartSeries}
-          labels={labels.chart}
-          cursor={phase === 'measuring' ? elapsed : null}
-          highlightId={video.id}
-          onSeek={(target) => seek(elapsedToVideo(target, video.timeline))}
-        />
+        <HpChart {...shared} series={chartSeries} labels={labels.chart} {...sync} />
       </div>
+      {chartSeries.length > 1 && (
+        <section
+          className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
+          aria-label={gap.title}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="grid gap-1">
+              <h3 className="text-lg font-semibold sm:text-xl">{gap.title}</h3>
+              <p className="text-sm text-accent">
+                {gap.base} · {video.label}
+              </p>
+            </div>
+            <label className="flex items-center gap-3 text-sm">
+              {gap.interval}
+              <select
+                className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
+                value={interval}
+                onChange={(e) => setIntervalSec(Number(e.target.value))}
+              >
+                {[5, 10, 30].map((n) => (
+                  <option key={n} value={n}>
+                    {n}
+                    {gap.seconds}
+                  </option>
+                ))}
+                <option value={0}>{gap.all}</option>
+              </select>
+            </label>
+          </div>
+          <p className="text-sm text-muted">{gap.note}</p>
+          <HpChart
+            {...shared}
+            {...sync}
+            series={chartSeries}
+            labels={gapLabels}
+            gapInterval={interval}
+          />
+        </section>
+      )}
+      <section
+        className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
+        aria-label={labels.dps.title}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold sm:text-xl">{labels.dps.title}</h3>
+          <label className="flex items-center gap-3 text-sm">
+            {labels.dps.mode}
+            <select
+              className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
+              value={dpsWindow}
+              onChange={(event) => setDpsWindow(DPS_WINDOWS[event.target.selectedIndex])}
+            >
+              {DPS_WINDOWS.map((w) => (
+                <option key={w} value={w}>
+                  {w === 0 ? labels.dps.cumulative : labels.dps.rolling.replace('{n}', String(w))}
+                </option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <p className="text-sm text-muted">{labels.dps.note}</p>
+        <HpChart
+          {...shared}
+          {...sync}
+          series={chartSeries}
+          labels={dpsLabels}
+          dpsWindow={dpsWindow}
+        />
+      </section>
     </div>
   );
 }

@@ -134,6 +134,14 @@ describe('hpSnapshot', () => {
     expect(b.finished).toBe(false);
   });
 
+  it('再生中の記録が終了しても、ほかの記録は経過時間に合わせて更新する', () => {
+    const [a, b] = hpSnapshot(series, 30 - 1e-12, 'a');
+    expect(a).toEqual({ id: 'a', hp: 0, finished: true, diff: null });
+    expect(b).toEqual({ id: 'b', hp: 70, finished: false, diff: 70 });
+    expect(hpSnapshot(series, 39.999, 'a')[1].finished).toBe(false);
+    expect(hpSnapshot(series, 40, 'a')[1].finished).toBe(true);
+  });
+
   it('全員が削り切った後', () => {
     expect(hpSnapshot(series, 100, 'a').every((e) => e.finished && e.hp === 0)).toBe(true);
   });
