@@ -85,6 +85,7 @@ Gundy - Brown Soundは、Rig Manager 4.3.13 / PROFILER OS 14.2.2の表示と既�
 - `status` は記録の扱いです。`valid`（測定ルールを満たす有効テイク）、`trial`（条件をそろえていない試験記録）、`invalid`（操作ミスなどで除外したテイク）のいずれかです。
 - `recordedOn` は測定日（`YYYY-MM-DD`）です。
 - `patch`（例：`7.4`）と `itemLevel`（各部位でそろえたIL）は任意です。正式な測定では記入します。
+- `measurementSet`（例：`standard-opener-01`）は、同じジョブ・パッチ・ILで装備構成と基本のスキル回しなどの条件を確認できたテイクに共通で付けるIDです。この項目を付けるときはパッチとILも記入します。装備構成やスキル回しを変えた場合は別のIDにします。IDを持たない有効記録は、パッチとILがそろっていれば参考集計に入ります。
 - `note` / `noteEn` は任意のメモで、記録一覧に表示します。
 - `youtube` は任意の録画です。`id` はYouTubeの動画ID（11文字、限定公開）、`offsetSec` はYouTubeの再生位置と録画の時刻のずれ（秒、省略時は0、−5〜5）です。ずれの測り方は [ff14-dps-analyzer.md](ff14-dps-analyzer.md#時刻の対応) を参照してください。除外テイク（`invalid`）の録画は表示しません。
 

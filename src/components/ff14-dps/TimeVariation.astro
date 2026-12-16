@@ -1,0 +1,216 @@
+---
+import { FF14_JOBS, formatDuration } from '../../lib/ff14Dps';
+import type { TimeVariation } from '../../lib/ff14TimeVariation';
+import type { Locale } from '../../lib/locale';
+
+interface Props {
+  conditions: TimeVariation[];
+  locale: Locale;
+}
+
+const { conditions, locale } = Astro.props;
+const copy = {
+  ja: {
+    title: 'ジョブごとのタイムのばらつき',
+    job: 'ジョブ',
+    set: '測定セット',
+    count: '有効回数',
+    fastest: '最速',
+    slowest: '最遅',
+    mean: '平均',
+    range: '観測幅',
+    sd: '標準偏差',
+    reference: '参考集計',
+    referenceNote:
+      '参考集計は同じパッチ・ILの有効テイクをまとめたものです。装備構成とスキル回しの一致は未確認です。',
+    note: '観測幅は最遅と最速の差です。CVは標本標準偏差を平均タイムで割った割合です。1件の場合は観測幅・標準偏差・CVを「—」で表示します。回数が少ない間は、各値を参考としてご覧ください。',
+    chart: 'テイクごとの計測時間',
+    dots: '点1つが1テイクです。重なる点は縦にずらしています。',
+    times: '各テイクのタイム',
+    patch: 'パッチ',
+    second: '秒',
+  },
+  en: {
+    title: 'Clear time variation by job',
+    job: 'Job',
+    set: 'Measurement set',
+    count: 'Valid takes',
+    fastest: 'Fastest',
+    slowest: 'Slowest',
+    mean: 'Mean',
+    range: 'Observed range',
+    sd: 'Standard deviation',
+    reference: 'Reference',
+    referenceNote:
+      'Reference results group valid takes by patch and item level. Matching gear and rotations have yet to be verified.',
+    note: 'Observed range is the difference between the slowest and fastest takes. CV is the sample standard deviation divided by the mean time. A single take shows a dash for range, standard deviation, and CV. Treat values based on a small number of takes as preliminary.',
+    chart: 'Clear times by take',
+    dots: 'Each dot represents one take. Nearby dots are stacked vertically.',
+    times: 'Individual clear times',
+    patch: 'Patch',
+    second: ' s',
+  },
+}[locale];
+
+function plot(series: TimeVariation['series']) {
+  const start = Math.floor(Math.min(...series.map((row) => row.fastest)) / 10) * 10;
+  const end = Math.max(
+    start + 10,
+    Math.ceil(Math.max(...series.map((row) => row.slowest)) / 10) * 10,
+  );
+  const quarters = [0, 0.25, 0.5, 0.75, 1];
+  return {
+    ticks: quarters.map((quarter) => start + quarter * (end - start)),
+    rows: series.map((row) => {
+      const lastByLane: number[] = [];
+      const dots = row.times.map((time) => {
+        const x = ((time - start) / (end - start)) * 100;
+        const free = lastByLane.findIndex((last) => x - last >= 5);
+        const lane = free === -1 ? lastByLane.length : free;
+        lastByLane[lane] = x;
+        return { x, lane, time };
+      });
+      return { ...row, dots, laneCount: lastByLane.length };
+    }),
+  };
+}
+const seconds = (value: number | null) =>
+  value === null ? '—' : `${value.toFixed(2)}${copy.second}`;
+const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
+---
+
+<section class="grid min-w-0 gap-4" aria-labelledby="ff14-time-variation">
+  <h2 id="ff14-time-variation" class="text-xl font-semibold sm:text-2xl">
+    {copy.title}
+  </h2>
+  <p class="text-muted text-sm">{copy.note}</p>
+  {conditions.some(({ series }) => series.some((row) => !row.measurementSet)) && (
+    <p class="text-muted text-sm">{copy.referenceNote}</p>
+  )}
+  {conditions.map(({ patch, itemLevel, series }) => {
+    const { ticks, rows } = plot(series);
+    const condition = `${copy.patch} ${patch} · IL ${itemLevel}`;
+    return (
+      <div class="grid min-w-0 gap-3">
+        <h3 class="text-lg font-semibold">{condition}</h3>
+        <div class="border-muted/25 overflow-x-auto rounded-lg border">
+          <table class="w-full min-w-[44rem] text-left text-sm whitespace-nowrap">
+            <caption class="sr-only">
+              {copy.title} ({condition})
+            </caption>
+            <thead class="bg-subtle text-muted">
+              <tr>
+                {[
+                  copy.job,
+                  copy.set,
+                  copy.count,
+                  copy.fastest,
+                  copy.slowest,
+                  copy.mean,
+                  copy.range,
+                  copy.sd,
+                  'CV',
+                ].map((label, index) => (
+                  <th
+                    scope="col"
+                    class:list={['px-3 py-3 font-semibold', index >= 2 && 'text-right']}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="bg-surface divide-muted/15 divide-y">
+              {series.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3 py-3 font-semibold">
+                    {FF14_JOBS[row.job][locale]}
+                  </th>
+                  <td class="text-muted px-3 py-3">{setName(row.measurementSet)}</td>
+                  {[
+                    row.times.length,
+                    formatDuration(row.fastest),
+                    formatDuration(row.slowest),
+                    formatDuration(row.mean),
+                    seconds(row.times.length > 1 ? row.range : null),
+                    seconds(row.sampleSd),
+                    row.cvPercent === null ? '—' : `${row.cvPercent.toFixed(2)}%`,
+                  ].map((value) => (
+                    <td class="px-3 py-3 text-right font-mono tabular-nums">{value}</td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <figure class="bg-surface border-muted/25 grid min-w-0 gap-3 rounded-lg border p-4">
+          <figcaption class="grid gap-1">
+            <span class="font-semibold">{copy.chart}</span>
+            <span class="text-muted text-xs">{copy.dots}</span>
+          </figcaption>
+          <div
+            class="grid grid-cols-[minmax(4rem,auto)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 sm:gap-x-6"
+            aria-hidden="true"
+          >
+            <div></div>
+            <div class="text-muted relative mx-4 h-5 font-mono text-[0.65rem] tabular-nums sm:text-xs">
+              {ticks.map((tick, index) => (
+                <span class="absolute -translate-x-1/2" style={{ left: `${index * 25}%` }}>
+                  {formatDuration(tick).replace(/\.00$/, '')}
+                </span>
+              ))}
+            </div>
+            {rows.map((row) => (
+              <>
+                <div class="grid py-1 text-xs">
+                  <span class="font-semibold">{row.job}</span>
+                  <span
+                    class="text-muted max-w-20 truncate sm:max-w-36"
+                    title={setName(row.measurementSet)}
+                  >
+                    {setName(row.measurementSet)}
+                  </span>
+                </div>
+                <div class="bg-subtle relative h-full min-h-8 rounded-sm px-4 py-1">
+                  <div
+                    class="relative min-h-full"
+                    style={{ height: `${row.laneCount * 0.75 + 0.25}rem` }}
+                  >
+                    {ticks.map((_, index) => (
+                      <span
+                        class="border-muted/20 absolute inset-y-0 border-l"
+                        style={{ left: `${index * 25}%` }}
+                      ></span>
+                    ))}
+                    {row.dots.map(({ x, lane, time }) => (
+                      <span
+                        class="bg-accent absolute size-2 -translate-x-1/2 rounded-full"
+                        style={{ left: `${x}%`, top: `${lane * 0.75 + 0.25}rem` }}
+                        title={formatDuration(time)}
+                      ></span>
+                    ))}
+                  </div>
+                </div>
+              </>
+            ))}
+          </div>
+          <details class="text-sm">
+            <summary class="text-muted hover:text-fg cursor-pointer">{copy.times}</summary>
+            <ul class="text-muted mt-2 grid gap-2">
+              {series.map((row) => (
+                <li>
+                  <span class="text-fg font-semibold">
+                    {FF14_JOBS[row.job][locale]} ({setName(row.measurementSet)})
+                  </span>
+                  <span class="font-mono tabular-nums">
+                    {row.times.map(formatDuration).join(' · ')}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </details>
+        </figure>
+      </div>
+    );
+  })}
+</section>
