@@ -2,10 +2,12 @@
 import { getCollection, getEntry } from 'astro:content';
 
 import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
+import TimeVariation from '../components/ff14-dps/TimeVariation.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
 import { burstWindows } from '../lib/ff14DamageGap';
 import { averageDps, burstBreakdown, formatDps } from '../lib/ff14EstimatedDps';
+import { summarizeTimeVariation } from '../lib/ff14TimeVariation';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
 
@@ -277,6 +279,14 @@ records.sort(
 );
 
 const comparison = compareJobs(records.map((record) => record.take));
+const timeVariation = summarizeTimeVariation(
+  records.map(({ take, data: { patch, itemLevel, measurementSet } }) => ({
+    ...take,
+    patch,
+    itemLevel,
+    measurementSet,
+  })),
+);
 const chartSeries = (comparison?.results ?? []).map(({ best }) => {
   const record = records.find((r) => r.take.id === best.id);
   if (!record) throw new Error(`記録 "${best.id}" が見つかりません。`);
@@ -438,6 +448,8 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
         </div>
       </section>
     )}
+
+    {timeVariation.length > 0 && <TimeVariation conditions={timeVariation} locale={locale} />}
 
     {chartSeries.length > 0 && (
       <section class="grid gap-4" aria-labelledby="ff14-hp">

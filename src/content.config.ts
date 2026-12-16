@@ -288,27 +288,34 @@ const ff14Analyses = defineCollection({
 // FF14 DPS Analyzer：手で書く測定記録。`id` は analyses/ の解析結果のファイル名。
 const ff14Takes = defineCollection({
   loader: file('./src/content/ff14-dps/takes.json'),
-  schema: z.object({
-    id: z.string().regex(SLUG_PATTERN),
-    job: z.enum(FF14_JOB_CODES),
-    category: z.enum(DPS_CATEGORIES),
-    status: z.enum(TAKE_STATUSES),
-    recordedOn: z.coerce.date(),
-    patch: z
-      .string()
-      .regex(/^\d+\.\d+[a-z]?$/, 'パッチは 7.4 のように記入してください。')
-      .optional(),
-    itemLevel: z.number().int().positive().optional(),
-    note: z.string().min(1).optional(),
-    noteEn: z.string().min(1).optional(),
-    // 録画（YouTubeの限定公開）。offsetSec は YouTubeの時刻 − 録画の時刻（変換でずれた場合の補正）。
-    youtube: z
-      .object({
-        id: z.string().regex(VIDEO_ID_PATTERN, '動画IDは11文字です。'),
-        offsetSec: z.number().min(-5).max(5).default(0),
-      })
-      .optional(),
-  }),
+  schema: z
+    .object({
+      id: z.string().regex(SLUG_PATTERN),
+      job: z.enum(FF14_JOB_CODES),
+      category: z.enum(DPS_CATEGORIES),
+      status: z.enum(TAKE_STATUSES),
+      recordedOn: z.coerce.date(),
+      patch: z
+        .string()
+        .regex(/^\d+\.\d+[a-z]?$/, 'パッチは 7.4 のように記入してください。')
+        .optional(),
+      itemLevel: z.number().int().positive().optional(),
+      measurementSet: z.string().regex(SLUG_PATTERN).optional(),
+      note: z.string().min(1).optional(),
+      noteEn: z.string().min(1).optional(),
+      // 録画（YouTubeの限定公開）。offsetSec は YouTubeの時刻 − 録画の時刻（変換でずれた場合の補正）。
+      youtube: z
+        .object({
+          id: z.string().regex(VIDEO_ID_PATTERN, '動画IDは11文字です。'),
+          offsetSec: z.number().min(-5).max(5).default(0),
+        })
+        .optional(),
+    })
+    .refine(
+      ({ measurementSet, patch, itemLevel }) =>
+        measurementSet === undefined || (patch !== undefined && itemLevel !== undefined),
+      { message: '測定セットにはパッチとILが必要です。', path: ['measurementSet'] },
+    ),
 });
 
 const httpsUrl = z
