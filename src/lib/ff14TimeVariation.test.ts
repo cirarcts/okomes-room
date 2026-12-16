@@ -6,6 +6,8 @@ type VariationTake = Parameters<typeof summarizeTimeVariation>[0][number];
 
 function take(overrides: Partial<VariationTake> = {}): VariationTake {
   return {
+    id: 'take-a',
+    recordedOn: new Date('2026-12-16'),
     job: 'VPR',
     patch: '7.58',
     itemLevel: 770,
@@ -18,13 +20,17 @@ function take(overrides: Partial<VariationTake> = {}): VariationTake {
 describe('summarizeTimeVariation', () => {
   it('丸め前の計測時間から標本標準偏差とCVを求め、同じタイムも数える', () => {
     const [condition] = summarizeTimeVariation([
-      take({ durationSec: 303 }),
-      take({ durationSec: 300 }),
-      take({ durationSec: 300 }),
+      take({ id: 'slow', durationSec: 303 }),
+      take({ id: 'take-a', durationSec: 300 }),
+      take({ id: 'take-b', durationSec: 300, recordedAt: '2026-12-16T16:40:23+09:00' }),
     ]);
     const [row] = condition.series;
     expect(row).toMatchObject({
-      times: [300, 300, 303],
+      takes: [
+        { id: 'take-a', durationSec: 300 },
+        { id: 'take-b', durationSec: 300, recordedAt: '2026-12-16T16:40:23+09:00' },
+        { id: 'slow', durationSec: 303 },
+      ],
       fastest: 300,
       slowest: 303,
       mean: 301,
@@ -50,7 +56,11 @@ describe('summarizeTimeVariation', () => {
       ['7.50', 770],
     ]);
     expect(
-      groups[0].series.map(({ job, measurementSet, times }) => [job, measurementSet, times]),
+      groups[0].series.map(({ job, measurementSet, takes }) => [
+        job,
+        measurementSet,
+        takes.map(({ durationSec }) => durationSec),
+      ]),
     ).toEqual([
       ['SAM', 'opener-a', [300]],
       ['VPR', undefined, [300]],
@@ -68,7 +78,7 @@ describe('summarizeTimeVariation', () => {
     ];
     expect(summarizeTimeVariation(excluded)).toEqual([]);
     expect(summarizeTimeVariation([...excluded, take()])[0].series[0]).toMatchObject({
-      times: [300],
+      takes: [{ durationSec: 300 }],
       sampleSd: null,
       cvPercent: null,
     });

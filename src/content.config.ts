@@ -295,6 +295,7 @@ const ff14Takes = defineCollection({
       category: z.enum(DPS_CATEGORIES),
       status: z.enum(TAKE_STATUSES),
       recordedOn: z.coerce.date(),
+      recordedAt: z.iso.datetime({ offset: true }).optional(),
       patch: z
         .string()
         .regex(/^\d+\.\d+[a-z]?$/, 'パッチは 7.4 のように記入してください。')
