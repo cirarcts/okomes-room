@@ -1,4 +1,5 @@
 import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
+import { flushSync } from 'react-dom';
 
 import { DPS_WINDOWS, playbackDps, formatDps, type DpsWindow } from '../../lib/ff14EstimatedDps';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
@@ -98,6 +99,43 @@ export default function HpExplorer({ series, videos, labels }: Props) {
     theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (theaterMode) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [theaterMode]);
+
+  useLayoutEffect(() => {
+    function playTake(event: MouseEvent) {
+      if (
+        event.defaultPrevented ||
+        event.button !== 0 ||
+        event.ctrlKey ||
+        event.metaKey ||
+        event.shiftKey ||
+        event.altKey ||
+        !(event.target instanceof Element)
+      )
+        return;
+
+      const takeId =
+        event.target.closest<HTMLAnchorElement>('a[data-ff14-play-take]')?.dataset.ff14PlayTake;
+      if (!takeId || !videos.some(({ id }) => id === takeId)) return;
+      event.preventDefault();
+
+      if (takeId !== selectedId) {
+        // クリックの処理中に新しいプレイヤーを用意し、そのまま再生を要求する。
+        flushSync(() => {
+          setSelectedId(takeId);
+          setVideoSec(null);
+        });
+      }
+
+      theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+      if (theaterMode && theaterToggleRef.current?.getClientRects().length) {
+        window.scrollTo({ top: 0, behavior: 'instant' });
+      }
+      controllerRef.current?.play();
+    }
+
+    document.addEventListener('click', playTake);
+    return () => document.removeEventListener('click', playTake);
+  }, [selectedId, theaterMode, videos]);
 
   function toggleTheaterMode() {
     const enabled = !theaterMode;

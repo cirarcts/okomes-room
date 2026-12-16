@@ -1,16 +1,19 @@
 import { FF14_JOB_CODES, type Take } from './ff14Dps';
 
-type VariationTake = Pick<Take, 'job' | 'status' | 'durationSec'> & {
-  patch?: string;
-  itemLevel?: number;
-  measurementSet?: string;
-};
+type PlotTake = Pick<Take, 'id' | 'recordedOn' | 'durationSec'> & { recordedAt?: string };
+
+type VariationTake = PlotTake &
+  Pick<Take, 'job' | 'status'> & {
+    patch?: string;
+    itemLevel?: number;
+    measurementSet?: string;
+  };
 
 interface TimeSeries {
   job: Take['job'];
   measurementSet?: string;
   /** 計測時間の短い順。同じタイムもテイクごとに1件として数える。 */
-  times: number[];
+  takes: PlotTake[];
   fastest: number;
   slowest: number;
   mean: number;
@@ -45,7 +48,15 @@ export function summarizeTimeVariation(takes: readonly VariationTake[]): TimeVar
 
   for (const group of groups.values()) {
     const { patch, itemLevel, job, measurementSet } = group[0];
-    const times = group.map((take) => take.durationSec).sort((a, b) => a - b);
+    const takes = group
+      .map(({ id, recordedOn, recordedAt, durationSec }) => ({
+        id,
+        recordedOn,
+        recordedAt,
+        durationSec,
+      }))
+      .sort((a, b) => a.durationSec - b.durationSec || a.id.localeCompare(b.id));
+    const times = takes.map(({ durationSec }) => durationSec);
     const count = times.length;
     const fastest = times[0];
     const slowest = times[count - 1];
@@ -58,7 +69,7 @@ export function summarizeTimeVariation(takes: readonly VariationTake[]): TimeVar
     conditions.get(JSON.stringify([patch, itemLevel]))?.series.push({
       job,
       measurementSet,
-      times,
+      takes,
       fastest,
       slowest,
       mean,

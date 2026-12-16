@@ -2,13 +2,30 @@
 import { FF14_JOBS, formatDuration } from '../../lib/ff14Dps';
 import type { TimeVariation } from '../../lib/ff14TimeVariation';
 import type { Locale } from '../../lib/locale';
+import type { TakeVideo } from './HpExplorer';
 
 interface Props {
   conditions: TimeVariation[];
+  videos: Pick<TakeVideo, 'id' | 'youtubeId'>[];
   locale: Locale;
 }
 
-const { conditions, locale } = Astro.props;
+const { conditions, videos, locale } = Astro.props;
+const videoIds = new Map(videos.map(({ id, youtubeId }) => [id, youtubeId]));
+const dateLocale = locale === 'ja' ? 'ja-JP' : 'en-US';
+const dateFormat = new Intl.DateTimeFormat(dateLocale, { dateStyle: 'medium', timeZone: 'UTC' });
+const dateTimeFormat = new Intl.DateTimeFormat(dateLocale, {
+  dateStyle: 'medium',
+  timeStyle: 'short',
+  timeZone: 'Asia/Tokyo',
+});
+type PlotTake = TimeVariation['series'][number]['takes'][number];
+const takeDate = ({ recordedAt, recordedOn }: PlotTake) =>
+  recordedAt
+    ? `${dateTimeFormat.format(new Date(recordedAt))} (JST)`
+    : dateFormat.format(recordedOn);
+const takeLabel = (take: PlotTake) => `${takeDate(take)} · ${formatDuration(take.durationSec)}`;
+const videoHref = (youtubeId: string) => `https://www.youtube.com/watch?v=${youtubeId}`;
 const copy = {
   ja: {
     title: 'ジョブごとのタイムのばらつき',
@@ -25,7 +42,8 @@ const copy = {
       '参考集計は同じパッチ・ILの有効テイクをまとめたものです。装備構成とスキル回しの一致は未確認です。',
     note: '観測幅は最遅と最速の差です。CVは標本標準偏差を平均タイムで割った割合です。1件の場合は観測幅・標準偏差・CVを「—」で表示します。回数が少ない間は、各値を参考としてご覧ください。',
     chart: 'テイクごとの計測時間',
-    dots: '点1つが1テイクです。重なる点は縦にずらしています。',
+    dots: '1テイク',
+    play: '録画を再生',
     times: '各テイクのタイム',
     patch: 'パッチ',
     second: '秒',
@@ -45,7 +63,8 @@ const copy = {
       'Reference results group valid takes by patch and item level. Matching gear and rotations have yet to be verified.',
     note: 'Observed range is the difference between the slowest and fastest takes. CV is the sample standard deviation divided by the mean time. A single take shows a dash for range, standard deviation, and CV. Treat values based on a small number of takes as preliminary.',
     chart: 'Clear times by take',
-    dots: 'Each dot represents one take. Nearby dots are stacked vertically.',
+    dots: 'One take',
+    play: 'Play recording',
     times: 'Individual clear times',
     patch: 'Patch',
     second: ' s',
@@ -59,18 +78,26 @@ function plot(series: TimeVariation['series']) {
     Math.ceil(Math.max(...series.map((row) => row.slowest)) / 10) * 10,
   );
   const quarters = [0, 0.25, 0.5, 0.75, 1];
+  const xPosition = (time: number) => ((time - start) / (end - start)) * 100;
   return {
     ticks: quarters.map((quarter) => start + quarter * (end - start)),
     rows: series.map((row) => {
       const lastByLane: number[] = [];
-      const dots = row.times.map((time) => {
-        const x = ((time - start) / (end - start)) * 100;
-        const free = lastByLane.findIndex((last) => x - last >= 5);
+      const dots = row.takes.map((take) => {
+        const x = xPosition(take.durationSec);
+        const free = lastByLane.findIndex((last) => x - last >= 8);
         const lane = free === -1 ? lastByLane.length : free;
         lastByLane[lane] = x;
-        return { x, lane, time };
+        return { x, lane, take };
       });
-      return { ...row, dots, laneCount: lastByLane.length };
+      return {
+        ...row,
+        dots,
+        laneCount: lastByLane.length,
+        fastestX: xPosition(row.fastest),
+        slowestX: xPosition(row.slowest),
+        meanX: xPosition(row.mean),
+      };
     }),
   };
 }
@@ -128,11 +155,11 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                   </th>
                   <td class="text-muted px-3 py-3">{setName(row.measurementSet)}</td>
                   {[
-                    row.times.length,
+                    row.takes.length,
                     formatDuration(row.fastest),
                     formatDuration(row.slowest),
                     formatDuration(row.mean),
-                    seconds(row.times.length > 1 ? row.range : null),
+                    seconds(row.takes.length > 1 ? row.range : null),
                     seconds(row.sampleSd),
                     row.cvPercent === null ? '—' : `${row.cvPercent.toFixed(2)}%`,
                   ].map((value) => (
@@ -146,16 +173,32 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
         <figure class="bg-surface border-muted/25 grid min-w-0 gap-3 rounded-lg border p-4">
           <figcaption class="grid gap-1">
             <span class="font-semibold">{copy.chart}</span>
-            <span class="text-muted text-xs">{copy.dots}</span>
+            <div class="text-muted flex flex-wrap gap-x-4 gap-y-1 text-xs">
+              <span class="inline-flex items-center gap-1.5">
+                <span class="bg-accent size-2 rounded-full" aria-hidden="true"></span>
+                {copy.dots}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="bg-warm size-2 rotate-45" aria-hidden="true"></span>
+                {copy.mean}
+              </span>
+              <span class="inline-flex items-center gap-1.5">
+                <span class="bg-muted h-0.5 w-3" aria-hidden="true"></span>
+                {copy.range}
+              </span>
+            </div>
           </figcaption>
-          <div
-            class="grid grid-cols-[minmax(4rem,auto)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 sm:gap-x-6"
-            aria-hidden="true"
-          >
-            <div></div>
-            <div class="text-muted relative mx-4 h-5 font-mono text-[0.65rem] tabular-nums sm:text-xs">
+          <div class="grid grid-cols-[minmax(4rem,auto)_minmax(0,1fr)] items-center gap-x-4 gap-y-1 sm:gap-x-6">
+            <div aria-hidden="true"></div>
+            <div
+              class="text-muted relative mx-4 h-5 font-mono text-[0.65rem] tabular-nums sm:text-xs"
+              aria-hidden="true"
+            >
               {ticks.map((tick, index) => (
-                <span class="absolute -translate-x-1/2" style={{ left: `${index * 25}%` }}>
+                <span
+                  class:list={['absolute -translate-x-1/2', index % 2 === 1 && 'hidden sm:inline']}
+                  style={{ left: `${index * 25}%` }}
+                >
                   {formatDuration(tick).replace(/\.00$/, '')}
                 </span>
               ))}
@@ -174,7 +217,9 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                 <div class="bg-subtle relative h-full min-h-8 rounded-sm px-4 py-1">
                   <div
                     class="relative min-h-full"
-                    style={{ height: `${row.laneCount * 0.75 + 0.25}rem` }}
+                    style={{
+                      height: `${row.laneCount * 1.25 + (row.takes.length > 1 ? 0.75 : 0)}rem`,
+                    }}
                   >
                     {ticks.map((_, index) => (
                       <span
@@ -182,13 +227,59 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                         style={{ left: `${index * 25}%` }}
                       ></span>
                     ))}
-                    {row.dots.map(({ x, lane, time }) => (
-                      <span
-                        class="bg-accent absolute size-2 -translate-x-1/2 rounded-full"
-                        style={{ left: `${x}%`, top: `${lane * 0.75 + 0.25}rem` }}
-                        title={formatDuration(time)}
-                      ></span>
-                    ))}
+                    {row.takes.length > 1 && (
+                      <>
+                        <span
+                          class="bg-muted/70 absolute bottom-1.5 h-0.5"
+                          style={{
+                            left: `${row.fastestX}%`,
+                            width: `${row.slowestX - row.fastestX}%`,
+                          }}
+                          aria-hidden="true"
+                        ></span>
+                        <span
+                          class="bg-warm absolute bottom-0.75 size-2 -translate-x-1/2 rotate-45"
+                          style={{ left: `${row.meanX}%` }}
+                          title={`${copy.mean} ${formatDuration(row.mean)}`}
+                          aria-hidden="true"
+                        ></span>
+                      </>
+                    )}
+                    {row.dots.map(({ x, lane, take }) => {
+                      const youtubeId = videoIds.get(take.id);
+                      const Point = youtubeId ? 'a' : 'span';
+                      const label = takeLabel(take);
+                      return (
+                        <Point
+                          class="group/point absolute grid h-5 w-[min(1.5rem,8%)] -translate-x-1/2 place-items-center rounded-sm hover:z-10 focus:z-10"
+                          style={{ left: `${x}%`, top: `${lane * 1.25}rem` }}
+                          href={youtubeId ? videoHref(youtubeId) : undefined}
+                          target={youtubeId ? '_blank' : undefined}
+                          rel={youtubeId ? 'noopener noreferrer' : undefined}
+                          data-ff14-play-take={youtubeId ? take.id : undefined}
+                          role={youtubeId ? undefined : 'img'}
+                          tabindex={youtubeId ? undefined : 0}
+                          aria-label={`${FF14_JOBS[row.job][locale]} · ${label}${youtubeId ? ` · ${copy.play}` : ''}`}
+                        >
+                          <span
+                            class:list={[
+                              'bg-accent size-2 rounded-full',
+                              youtubeId && 'ring-1 ring-accent/60 ring-offset-2 ring-offset-subtle',
+                            ]}
+                            aria-hidden="true"
+                          ></span>
+                          <span
+                            class:list={[
+                              'bg-base text-fg border-muted/40 pointer-events-none absolute bottom-full mb-1 hidden w-max max-w-48 rounded border px-2 py-1 text-xs shadow-lg group-focus/point:block group-hover/point:block',
+                              x < 30 ? 'left-0' : x > 70 ? 'right-0' : 'left-1/2 -translate-x-1/2',
+                            ]}
+                            aria-hidden="true"
+                          >
+                            {label}
+                          </span>
+                        </Point>
+                      );
+                    })}
                   </div>
                 </div>
               </>
@@ -202,9 +293,28 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                   <span class="text-fg font-semibold">
                     {FF14_JOBS[row.job][locale]} ({setName(row.measurementSet)})
                   </span>
-                  <span class="font-mono tabular-nums">
-                    {row.times.map(formatDuration).join(' · ')}
-                  </span>
+                  <ul class="mt-1 grid gap-1">
+                    {row.takes.map((take) => {
+                      const youtubeId = videoIds.get(take.id);
+                      return (
+                        <li class="flex flex-wrap items-center gap-x-3">
+                          <span class="font-mono tabular-nums">{takeLabel(take)}</span>
+                          {youtubeId && (
+                            <a
+                              href={videoHref(youtubeId)}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              data-ff14-play-take={take.id}
+                              class="text-accent hover:text-fg inline-flex min-h-11 items-center underline underline-offset-4"
+                              aria-label={`${copy.play} · ${FF14_JOBS[row.job][locale]} · ${takeLabel(take)}`}
+                            >
+                              {copy.play}
+                            </a>
+                          )}
+                        </li>
+                      );
+                    })}
+                  </ul>
                 </li>
               ))}
             </ul>

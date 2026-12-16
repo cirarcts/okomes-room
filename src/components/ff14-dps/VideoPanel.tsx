@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 
 import { EMBED_BASE_URL, youtubeThumbnailUrl } from '../../lib/videoShelf';
 import { attachPlayer, createPlayerFrame, type YouTubePlayer } from '../../lib/youtubePlayer';
 
 /** 親から再生位置を動かすための操作。 */
 export interface VideoController {
+  /** 既存のプレイヤーを再開するか、録画の先頭から再生する。 */
+  play(): void;
   /** YouTubeの再生位置（秒）へ移動する。プレイヤーがまだなければ、その位置から再生を始める。 */
   seek(videoSec: number): void;
 }
@@ -58,8 +60,16 @@ export default function VideoPanel({ videoId, title, labels, onTime, controllerR
     });
     frame.replaceChildren(iframe);
     iframe.focus({ preventScroll: true });
-    attachPlayer(iframe, { onError: () => setError(true) })
+    attachPlayer(iframe, {
+      onError: () => {
+        if (iframe.isConnected) setError(true);
+      },
+    })
       .then((player) => {
+        if (!iframe.isConnected) {
+          player.destroy();
+          return;
+        }
         playerRef.current = player;
         // 秒未満の位置は埋め込みの start で指定できないため、準備ができてから合わせる
         if (startSeconds % 1 !== 0) player.seekTo(startSeconds, true);
@@ -78,8 +88,12 @@ export default function VideoPanel({ videoId, title, labels, onTime, controllerR
     return () => window.clearInterval(timer);
   }, [active]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     controllerRef.current = {
+      play() {
+        if (playerRef.current) playerRef.current.playVideo();
+        else if (!active) start();
+      },
       seek(videoSec) {
         const player = playerRef.current;
         if (player) {
@@ -89,6 +103,9 @@ export default function VideoPanel({ videoId, title, labels, onTime, controllerR
           start(videoSec);
         }
       },
+    };
+    return () => {
+      controllerRef.current = null;
     };
   });
 

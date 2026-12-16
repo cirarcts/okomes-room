@@ -280,11 +280,12 @@ records.sort(
 
 const comparison = compareJobs(records.map((record) => record.take));
 const timeVariation = summarizeTimeVariation(
-  records.map(({ take, data: { patch, itemLevel, measurementSet } }) => ({
+  records.map(({ take, data: { patch, itemLevel, measurementSet, recordedAt } }) => ({
     ...take,
     patch,
     itemLevel,
     measurementSet,
+    recordedAt,
   })),
 );
 const chartSeries = (comparison?.results ?? []).map(({ best }) => {
@@ -449,7 +450,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
       </section>
     )}
 
-    {timeVariation.length > 0 && <TimeVariation conditions={timeVariation} locale={locale} />}
+    {timeVariation.length > 0 && <TimeVariation conditions={timeVariation} {videos} {locale} />}
 
     {chartSeries.length > 0 && (
       <section class="grid gap-4" aria-labelledby="ff14-hp">
