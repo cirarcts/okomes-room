@@ -448,7 +448,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
         {videos.length > 0 && <p class="text-muted text-sm">{copy.videoNote}</p>}
         <div class="bg-surface border-muted/25 rounded-lg border p-4 sm:p-6">
           <HpExplorer
-            client:visible
+            client:load
             series={chartSeries}
             videos={videos}
             labels={{
