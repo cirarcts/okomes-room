@@ -16,6 +16,8 @@ import MeasurementTimeline from './MeasurementTimeline';
 import VideoPanel, { type VideoController } from './VideoPanel';
 import './HpExplorer.css';
 
+const THEATER_MODE_STORAGE_KEY = 'okomes-room:ff14-dps:theater-mode';
+
 export interface TakeVideo {
   /** テイクのid */
   id: string;
@@ -73,16 +75,39 @@ export default function HpExplorer({ series, videos, labels }: Props) {
   const [videoSec, setVideoSec] = useState<number | null>(null);
   const [theaterMode, setTheaterMode] = useState(false);
   const theaterRef = useRef<HTMLDivElement>(null);
+  const theaterToggleRef = useRef<HTMLButtonElement>(null);
   const previousTheaterMode = useRef(false);
   const controllerRef = useRef<VideoController | null>(null);
   const video = videos.find((v) => v.id === selectedId);
 
   useLayoutEffect(() => {
+    try {
+      if (window.localStorage.getItem(THEATER_MODE_STORAGE_KEY) === 'true') {
+        // eslint-disable-next-line react-hooks/set-state-in-effect -- ブラウザに保存した設定を初回表示に反映する。
+        setTheaterMode(true);
+      }
+    } catch {
+      // ストレージを利用できない場合は通常表示から始める。
+    }
+  }, []);
+
+  useLayoutEffect(() => {
     if (previousTheaterMode.current === theaterMode) return;
     previousTheaterMode.current = theaterMode;
+    if (!theaterToggleRef.current?.getClientRects().length) return;
     theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
     if (theaterMode) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [theaterMode]);
+
+  function toggleTheaterMode() {
+    const enabled = !theaterMode;
+    setTheaterMode(enabled);
+    try {
+      window.localStorage.setItem(THEATER_MODE_STORAGE_KEY, String(enabled));
+    } catch {
+      // ストレージを利用できない場合も、開いているページでは切り替えられる。
+    }
+  }
 
   // 録画を選んだテイクが比較の系列にない場合（最速でないテイク）は、グラフに加える
   const chartSeries = useMemo(
@@ -177,9 +202,10 @@ export default function HpExplorer({ series, videos, labels }: Props) {
           </label>
         )}
         <button
+          ref={theaterToggleRef}
           type="button"
           aria-pressed={theaterMode}
-          onClick={() => setTheaterMode((enabled) => !enabled)}
+          onClick={toggleTheaterMode}
           className="ff14-theater-toggle min-h-11 shrink-0 items-center justify-self-end rounded-md border border-muted/40 bg-subtle px-3 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent"
         >
           {labels.video.theater}
