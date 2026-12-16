@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState, type ComponentProps } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type ComponentProps } from 'react';
 
 import { DPS_WINDOWS, playbackDps, formatDps, type DpsWindow } from '../../lib/ff14EstimatedDps';
 import { formatDuration, hpAt } from '../../lib/ff14Dps';
@@ -14,6 +14,7 @@ import HpChart, { type HpChartSeries } from './HpChart';
 import HpSnapshot from './HpSnapshot';
 import MeasurementTimeline from './MeasurementTimeline';
 import VideoPanel, { type VideoController } from './VideoPanel';
+import './HpExplorer.css';
 
 export interface TakeVideo {
   /** テイクのid */
@@ -50,6 +51,7 @@ interface Props {
     };
     video: {
       select: string;
+      theater: string;
       play: string;
       error: string;
       before: string;
@@ -69,8 +71,18 @@ interface Props {
 export default function HpExplorer({ series, videos, labels }: Props) {
   const [selectedId, setSelectedId] = useState(videos[0]?.id);
   const [videoSec, setVideoSec] = useState<number | null>(null);
+  const [theaterMode, setTheaterMode] = useState(false);
+  const theaterRef = useRef<HTMLDivElement>(null);
+  const previousTheaterMode = useRef(false);
   const controllerRef = useRef<VideoController | null>(null);
   const video = videos.find((v) => v.id === selectedId);
+
+  useLayoutEffect(() => {
+    if (previousTheaterMode.current === theaterMode) return;
+    previousTheaterMode.current = theaterMode;
+    theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
+    if (theaterMode) window.scrollTo({ top: 0, behavior: 'instant' });
+  }, [theaterMode]);
 
   // 録画を選んだテイクが比較の系列にない場合（最速でないテイク）は、グラフに加える
   const chartSeries = useMemo(
@@ -139,150 +151,171 @@ export default function HpExplorer({ series, videos, labels }: Props) {
   };
   const gap = labels.gap;
   return (
-    <div className="grid gap-6">
-      {videos.length > 1 && (
-        <label className="grid gap-2 text-sm font-semibold sm:max-w-md">
-          {labels.video.select}
-          <select
-            value={video.id}
-            onChange={(event) => {
-              setSelectedId(event.target.value);
-              setVideoSec(null);
-            }}
-            className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3 font-normal"
-          >
-            {videos.map((v) => (
-              <option key={v.id} value={v.id}>
-                {v.label}
-              </option>
-            ))}
-          </select>
-        </label>
-      )}
-
-      <div className="grid gap-3">
-        <VideoPanel
-          key={video.id}
-          videoId={video.youtubeId}
-          title={video.label}
-          labels={{ play: labels.video.play, error: labels.video.error }}
-          onTime={setVideoSec}
-          controllerRef={controllerRef}
-        />
-        {phase !== null && (
-          <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" aria-live="off">
-            <span
-              className={
-                phase === 'measuring' ? 'font-semibold text-accent' : 'font-semibold text-muted'
-              }
-            >
-              {labels.video[phase]}
-            </span>
-            {/* 計測時間は常に出す（計測前は0、計測の後は計測時間で止める） */}
-            {videoSec !== null && (
-              <span className="font-mono text-lg tabular-nums">
-                {formatDuration(displayedElapsed(videoSec, video.timeline))}
-              </span>
-            )}
-            {hp !== null && (
-              <span className="font-mono text-lg tabular-nums">HP {hp.toFixed(1)}%</span>
-            )}
-            {phase !== 'before' && (
-              <span className="flex items-baseline gap-2">
-                {labels.dps.live}
-                <strong className="font-mono text-lg text-accent tabular-nums">
-                  {formatDps(rate)}
-                </strong>
-              </span>
-            )}
-          </p>
-        )}
-        <MeasurementTimeline
-          timeline={video.timeline}
-          videoSec={videoSec}
-          labels={labels.timeline}
-          onSeek={seek}
-        />
-      </div>
-
-      {/* 計測区間のボタンより下に置き、表示が出入りしてもボタンの位置が動かないようにする */}
-      {snapshot && elapsed !== null && (
-        <HpSnapshot entries={snapshot} elapsed={elapsed} labels={labels.snapshot} />
-      )}
-
-      <div className="grid gap-2">
-        <p className="text-sm text-muted">{labels.video.seekHint}</p>
-        <HpChart {...shared} series={chartSeries} labels={labels.chart} {...sync} />
-      </div>
-      {chartSeries.length > 1 && (
-        <section
-          className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
-          aria-label={gap.title}
-        >
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="grid gap-1">
-              <h3 className="text-lg font-semibold sm:text-xl">{gap.title}</h3>
-              <p className="text-sm text-accent">
-                {gap.base} · {video.label}
-              </p>
-            </div>
-            <label className="flex items-center gap-3 text-sm">
-              {gap.interval}
-              <select
-                className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
-                value={interval}
-                onChange={(e) => setIntervalSec(Number(e.target.value))}
-              >
-                {[5, 10, 30].map((n) => (
-                  <option key={n} value={n}>
-                    {n}
-                    {gap.seconds}
-                  </option>
-                ))}
-                <option value={0}>{gap.all}</option>
-              </select>
-            </label>
-          </div>
-          <p className="text-sm text-muted">{gap.note}</p>
-          <HpChart
-            {...shared}
-            {...sync}
-            series={chartSeries}
-            labels={gapLabels}
-            gapInterval={interval}
-          />
-        </section>
-      )}
-      <section
-        className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
-        aria-label={labels.dps.title}
-      >
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h3 className="text-lg font-semibold sm:text-xl">{labels.dps.title}</h3>
-          <label className="flex items-center gap-3 text-sm">
-            {labels.dps.mode}
+    <div
+      ref={theaterRef}
+      className="ff14-theater grid grid-cols-1 gap-6"
+      data-theater={theaterMode}
+    >
+      <div className={videos.length > 1 ? 'flex items-end justify-between gap-4' : 'contents'}>
+        {videos.length > 1 && (
+          <label className="grid min-w-0 flex-1 gap-2 text-sm font-semibold sm:max-w-md">
+            {labels.video.select}
             <select
-              className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
-              value={dpsWindow}
-              onChange={(event) => setDpsWindow(DPS_WINDOWS[event.target.selectedIndex])}
+              value={video.id}
+              onChange={(event) => {
+                setSelectedId(event.target.value);
+                setVideoSec(null);
+              }}
+              className="min-h-11 w-full rounded-md border border-muted/40 bg-subtle px-3 font-normal"
             >
-              {DPS_WINDOWS.map((w) => (
-                <option key={w} value={w}>
-                  {w === 0 ? labels.dps.cumulative : labels.dps.rolling.replace('{n}', String(w))}
+              {videos.map((v) => (
+                <option key={v.id} value={v.id}>
+                  {v.label}
                 </option>
               ))}
             </select>
           </label>
+        )}
+        <button
+          type="button"
+          aria-pressed={theaterMode}
+          onClick={() => setTheaterMode((enabled) => !enabled)}
+          className="ff14-theater-toggle min-h-11 shrink-0 items-center justify-self-end rounded-md border border-muted/40 bg-subtle px-3 text-sm font-semibold hover:border-accent aria-pressed:border-accent aria-pressed:bg-accent/10 aria-pressed:text-accent"
+        >
+          {labels.video.theater}
+        </button>
+      </div>
+
+      <div className="ff14-theater-screen">
+        <div className="ff14-theater-player">
+          <VideoPanel
+            key={video.id}
+            videoId={video.youtubeId}
+            title={video.label}
+            labels={{ play: labels.video.play, error: labels.video.error }}
+            onTime={setVideoSec}
+            controllerRef={controllerRef}
+          />
         </div>
-        <p className="text-sm text-muted">{labels.dps.note}</p>
-        <HpChart
-          {...shared}
-          {...sync}
-          series={chartSeries}
-          labels={dpsLabels}
-          dpsWindow={dpsWindow}
-        />
-      </section>
+      </div>
+
+      <div className="grid grid-cols-1 gap-6">
+        <div className="grid grid-cols-1 gap-3">
+          {phase !== null && (
+            <p className="flex flex-wrap items-baseline gap-x-4 gap-y-1 text-sm" aria-live="off">
+              <span
+                className={
+                  phase === 'measuring' ? 'font-semibold text-accent' : 'font-semibold text-muted'
+                }
+              >
+                {labels.video[phase]}
+              </span>
+              {/* 計測時間は常に出す（計測前は0、計測の後は計測時間で止める） */}
+              {videoSec !== null && (
+                <span className="font-mono text-lg tabular-nums">
+                  {formatDuration(displayedElapsed(videoSec, video.timeline))}
+                </span>
+              )}
+              {hp !== null && (
+                <span className="font-mono text-lg tabular-nums">HP {hp.toFixed(1)}%</span>
+              )}
+              {phase !== 'before' && (
+                <span className="flex items-baseline gap-2">
+                  {labels.dps.live}
+                  <strong className="font-mono text-lg text-accent tabular-nums">
+                    {formatDps(rate)}
+                  </strong>
+                </span>
+              )}
+            </p>
+          )}
+          <MeasurementTimeline
+            timeline={video.timeline}
+            videoSec={videoSec}
+            labels={labels.timeline}
+            onSeek={seek}
+          />
+        </div>
+
+        {/* 計測区間のボタンより下に置き、表示が出入りしてもボタンの位置が動かないようにする */}
+        {snapshot && elapsed !== null && (
+          <HpSnapshot entries={snapshot} elapsed={elapsed} labels={labels.snapshot} />
+        )}
+
+        <div className="grid gap-2">
+          <p className="text-sm text-muted">{labels.video.seekHint}</p>
+          <HpChart {...shared} series={chartSeries} labels={labels.chart} {...sync} />
+        </div>
+        {chartSeries.length > 1 && (
+          <section
+            className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
+            aria-label={gap.title}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div className="grid gap-1">
+                <h3 className="text-lg font-semibold sm:text-xl">{gap.title}</h3>
+                <p className="text-sm text-accent">
+                  {gap.base} · {video.label}
+                </p>
+              </div>
+              <label className="flex items-center gap-3 text-sm">
+                {gap.interval}
+                <select
+                  className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
+                  value={interval}
+                  onChange={(e) => setIntervalSec(Number(e.target.value))}
+                >
+                  {[5, 10, 30].map((n) => (
+                    <option key={n} value={n}>
+                      {n}
+                      {gap.seconds}
+                    </option>
+                  ))}
+                  <option value={0}>{gap.all}</option>
+                </select>
+              </label>
+            </div>
+            <p className="text-sm text-muted">{gap.note}</p>
+            <HpChart
+              {...shared}
+              {...sync}
+              series={chartSeries}
+              labels={gapLabels}
+              gapInterval={interval}
+            />
+          </section>
+        )}
+        <section
+          className="grid min-w-0 gap-4 border-t border-muted/25 pt-6"
+          aria-label={labels.dps.title}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h3 className="text-lg font-semibold sm:text-xl">{labels.dps.title}</h3>
+            <label className="flex items-center gap-3 text-sm">
+              {labels.dps.mode}
+              <select
+                className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3"
+                value={dpsWindow}
+                onChange={(event) => setDpsWindow(DPS_WINDOWS[event.target.selectedIndex])}
+              >
+                {DPS_WINDOWS.map((w) => (
+                  <option key={w} value={w}>
+                    {w === 0 ? labels.dps.cumulative : labels.dps.rolling.replace('{n}', String(w))}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+          <p className="text-sm text-muted">{labels.dps.note}</p>
+          <HpChart
+            {...shared}
+            {...sync}
+            series={chartSeries}
+            labels={dpsLabels}
+            dpsWindow={dpsWindow}
+          />
+        </section>
+      </div>
     </div>
   );
 }

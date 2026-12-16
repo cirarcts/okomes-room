@@ -80,6 +80,7 @@ const copy = {
     videoNote:
       '録画を再生すると、計測区間のバーとグラフの縦線が再生位置に合わせて動きます。選んでいる録画の記録は、グラフで太く手前に表示します。録画には計測の前後も含まれます。',
     videoSelect: '録画を選ぶ',
+    videoTheater: 'シアターモード',
     videoPlay: '録画を再生',
     videoError: 'この録画を再生できませんでした。',
     phaseBefore: '計測前',
@@ -181,6 +182,7 @@ const copy = {
     videoNote:
       "While a recording plays, the measurement bar and the line on the chart follow the playback position. The selected recording's line is drawn thicker and in front. Recordings also include time before and after the measurement.",
     videoSelect: 'Recording',
+    videoTheater: 'Theater mode',
     videoPlay: 'Play recording',
     videoError: 'This recording could not be played.',
     phaseBefore: 'Before measurement',
@@ -324,7 +326,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
 
 <BaseLayout title={title} description={t.ff14DpsDescription}>
   <section
-    class="mx-auto grid w-full max-w-5xl gap-10 px-4 py-8 sm:py-14"
+    class="ff14-dps-content mx-auto grid w-full max-w-5xl gap-10 px-4 py-8 sm:py-14"
     aria-labelledby="ff14-title"
   >
     <header class="grid gap-3">
@@ -468,6 +470,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
               },
               video: {
                 select: copy.videoSelect,
+                theater: copy.videoTheater,
                 play: copy.videoPlay,
                 error: copy.videoError,
                 before: copy.phaseBefore,
