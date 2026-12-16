@@ -1,0 +1,61 @@
+.ff14-theater {
+  scroll-margin-top: calc(3.5rem + 1px);
+}
+
+.ff14-theater-toggle {
+  display: none;
+}
+
+@media (min-width: 72rem) and (min-height: 46rem) {
+  .ff14-theater-toggle {
+    display: inline-flex;
+  }
+
+  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) {
+    --theater-gap: 0.75rem;
+    position: relative;
+    display: grid;
+    flex: none;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--theater-gap);
+    height: calc(100dvh - 3.5rem - 1px - 1.5rem);
+    margin: 0.75rem 1rem;
+  }
+
+  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) .ff14-dps-content {
+    grid-column: 2;
+    min-width: 0;
+    max-width: none;
+    align-content: start;
+    margin-top: 3.5rem;
+    padding: 1rem;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+    border: 1px solid color-mix(in srgb, var(--color-muted) 25%, transparent);
+    border-radius: 0.5rem;
+  }
+
+  .ff14-theater[data-theater='true'] {
+    scroll-margin-top: 0.5rem;
+  }
+
+  .ff14-theater[data-theater='true'] .ff14-theater-toggle {
+    position: absolute;
+    inset: 0 0 auto auto;
+  }
+
+  .ff14-theater[data-theater='true'] .ff14-theater-screen {
+    /* スクロールする右列の外側に配置し、同じプレイヤーを表示し続ける。 */
+    position: absolute;
+    inset: 0 auto 0 0;
+    width: calc((100% - var(--theater-gap)) / 2);
+    display: grid;
+    align-items: center;
+    container-type: size;
+  }
+
+  .ff14-theater[data-theater='true'] .ff14-theater-player {
+    width: min(100%, calc(100cqh * 16 / 9));
+  }
+}
