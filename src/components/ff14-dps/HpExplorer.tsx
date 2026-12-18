@@ -97,7 +97,6 @@ export default function HpExplorer({ series, videos, labels }: Props) {
     previousTheaterMode.current = theaterMode;
     if (!theaterToggleRef.current?.getClientRects().length) return;
     theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-    if (theaterMode) window.scrollTo({ top: 0, behavior: 'instant' });
   }, [theaterMode]);
 
   useLayoutEffect(() => {
@@ -127,15 +126,12 @@ export default function HpExplorer({ series, videos, labels }: Props) {
       }
 
       theaterRef.current?.scrollIntoView({ block: 'start', behavior: 'instant' });
-      if (theaterMode && theaterToggleRef.current?.getClientRects().length) {
-        window.scrollTo({ top: 0, behavior: 'instant' });
-      }
       controllerRef.current?.play();
     }
 
     document.addEventListener('click', playTake);
     return () => document.removeEventListener('click', playTake);
-  }, [selectedId, theaterMode, videos]);
+  }, [selectedId, videos]);
 
   function toggleTheaterMode() {
     const enabled = !theaterMode;
