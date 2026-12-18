@@ -11,45 +11,50 @@
     display: inline-flex;
   }
 
-  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) {
-    --theater-gap: 0.75rem;
-    position: relative;
-    display: grid;
-    flex: none;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--theater-gap);
-    height: calc(100dvh - 3.5rem - 1px - 1.5rem);
-    margin: 0.75rem 1rem;
+  body:has(> main > .ff14-dps-content .ff14-theater[data-theater='true']) > [data-site-header] {
+    /* 境目まで不透明にし、スクロールした本文が透けないようにする。 */
+    background: var(--color-base);
+    backdrop-filter: none;
   }
 
-  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) .ff14-dps-content {
+  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) {
+    --theater-header-height: calc(3.5rem + 1px);
+    --theater-gutter: 1rem;
+    --theater-gap: 0.75rem;
+    --theater-column-width: calc((100% - 2 * var(--theater-gutter) - var(--theater-gap)) / 2);
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--theater-gap);
+    margin-inline: var(--theater-gutter);
+  }
+
+  main:has(> .ff14-dps-content .ff14-theater[data-theater='true']) > .ff14-dps-content {
     grid-column: 2;
+    grid-template-columns: minmax(0, 1fr);
     min-width: 0;
     max-width: none;
     align-content: start;
-    margin-top: 3.5rem;
-    padding: 1rem;
-    overflow-y: auto;
-    overscroll-behavior-y: contain;
-    scrollbar-gutter: stable;
-    border: 1px solid color-mix(in srgb, var(--color-muted) 25%, transparent);
-    border-radius: 0.5rem;
   }
 
+  .ff14-dps-content:has(.ff14-theater[data-theater='true']) :is(h1[id], h2[id]),
   .ff14-theater[data-theater='true'] {
-    scroll-margin-top: 0.5rem;
+    scroll-margin-top: calc(var(--theater-header-height) + 0.5rem);
   }
 
   .ff14-theater[data-theater='true'] .ff14-theater-toggle {
-    position: absolute;
-    inset: 0 0 auto auto;
+    position: fixed;
+    z-index: 30;
+    inset-block-start: calc(var(--theater-header-height) + 0.5rem);
+    inset-inline-end: calc(var(--theater-gutter) + 1rem);
+    background: color-mix(in oklab, var(--color-accent) 10%, var(--color-subtle));
   }
 
   .ff14-theater[data-theater='true'] .ff14-theater-screen {
-    /* スクロールする右列の外側に配置し、同じプレイヤーを表示し続ける。 */
-    position: absolute;
-    inset: 0 auto 0 0;
-    width: calc((100% - var(--theater-gap)) / 2);
+    /* 右列はページの流れに置き、同じプレイヤーをビューポートに固定する。 */
+    position: fixed;
+    inset-block: calc(var(--theater-header-height) + 0.75rem) 0.75rem;
+    inset-inline-start: var(--theater-gutter);
+    width: var(--theater-column-width);
     display: grid;
     align-items: center;
     container-type: size;
