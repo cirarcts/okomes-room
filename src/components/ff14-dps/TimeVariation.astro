@@ -30,17 +30,13 @@ const copy = {
   ja: {
     title: 'ジョブごとのタイムのばらつき',
     job: 'ジョブ',
-    set: '測定セット',
     count: '有効回数',
     fastest: '最速',
     slowest: '最遅',
     mean: '平均',
     range: '観測幅',
     sd: '標準偏差',
-    reference: '参考集計',
-    referenceNote:
-      '参考集計は同じパッチ・ILの有効テイクをまとめたものです。装備構成とスキル回しの一致は未確認です。',
-    note: '観測幅は最遅と最速の差です。CVは標本標準偏差を平均タイムで割った割合です。1件の場合は観測幅・標準偏差・CVを「—」で表示します。回数が少ない間は、各値を参考としてご覧ください。',
+    note: '観測幅は最遅と最速の差です。CV（Coefficient of Variation、変動係数）は標本標準偏差を平均タイムで割った割合です。1件の場合は観測幅・標準偏差・CVを「—」で表示します。回数が少ない間は、各値を参考としてご覧ください。',
     chart: 'テイクごとの計測時間',
     dots: '1テイク',
     play: '録画を再生',
@@ -51,17 +47,13 @@ const copy = {
   en: {
     title: 'Clear time variation by job',
     job: 'Job',
-    set: 'Measurement set',
     count: 'Valid takes',
     fastest: 'Fastest',
     slowest: 'Slowest',
     mean: 'Mean',
     range: 'Observed range',
     sd: 'Standard deviation',
-    reference: 'Reference',
-    referenceNote:
-      'Reference results group valid takes by patch and item level. Matching gear and rotations have yet to be verified.',
-    note: 'Observed range is the difference between the slowest and fastest takes. CV is the sample standard deviation divided by the mean time. A single take shows a dash for range, standard deviation, and CV. Treat values based on a small number of takes as preliminary.',
+    note: 'Observed range is the difference between the slowest and fastest takes. CV (coefficient of variation) is the sample standard deviation divided by the mean time. A single take shows a dash for range, standard deviation, and CV. Treat values based on a small number of takes as preliminary.',
     chart: 'Clear times by take',
     dots: 'One take',
     play: 'Play recording',
@@ -103,7 +95,6 @@ function plot(series: TimeVariation['series']) {
 }
 const seconds = (value: number | null) =>
   value === null ? '—' : `${value.toFixed(2)}${copy.second}`;
-const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
 ---
 
 <section class="grid min-w-0 gap-4" aria-labelledby="ff14-time-variation">
@@ -111,9 +102,6 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
     {copy.title}
   </h2>
   <p class="text-muted text-sm">{copy.note}</p>
-  {conditions.some(({ series }) => series.some((row) => !row.measurementSet)) && (
-    <p class="text-muted text-sm">{copy.referenceNote}</p>
-  )}
   {conditions.map(({ patch, itemLevel, series }) => {
     const { ticks, rows } = plot(series);
     const condition = `${copy.patch} ${patch} · IL ${itemLevel}`;
@@ -129,7 +117,6 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
               <tr>
                 {[
                   copy.job,
-                  copy.set,
                   copy.count,
                   copy.fastest,
                   copy.slowest,
@@ -140,7 +127,7 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                 ].map((label, index) => (
                   <th
                     scope="col"
-                    class:list={['px-3 py-3 font-semibold', index >= 2 && 'text-right']}
+                    class:list={['px-3 py-3 font-semibold', index >= 1 && 'text-right']}
                   >
                     {label}
                   </th>
@@ -153,7 +140,6 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
                   <th scope="row" class="px-3 py-3 font-semibold">
                     {FF14_JOBS[row.job][locale]}
                   </th>
-                  <td class="text-muted px-3 py-3">{setName(row.measurementSet)}</td>
                   {[
                     row.takes.length,
                     formatDuration(row.fastest),
@@ -207,12 +193,6 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
               <>
                 <div class="grid py-1 text-xs">
                   <span class="font-semibold">{row.job}</span>
-                  <span
-                    class="text-muted max-w-20 truncate sm:max-w-36"
-                    title={setName(row.measurementSet)}
-                  >
-                    {setName(row.measurementSet)}
-                  </span>
                 </div>
                 <div class="bg-subtle relative h-full min-h-8 rounded-sm px-4 py-1">
                   <div
@@ -290,9 +270,7 @@ const setName = (measurementSet?: string) => measurementSet ?? copy.reference;
             <ul class="text-muted mt-2 grid gap-2">
               {series.map((row) => (
                 <li>
-                  <span class="text-fg font-semibold">
-                    {FF14_JOBS[row.job][locale]} ({setName(row.measurementSet)})
-                  </span>
+                  <span class="text-fg font-semibold">{FF14_JOBS[row.job][locale]}</span>
                   <ul class="mt-1 grid gap-1">
                     {row.takes.map((take) => {
                       const youtubeId = videoIds.get(take.id);

@@ -203,7 +203,15 @@ export default function HpExplorer({ series, videos, labels }: Props) {
       : null;
   const seek = (target: number) => controllerRef.current?.seek(target);
 
+  function selectRecording(id: string) {
+    if (id === selectedId) return;
+    setSelectedId(id);
+    setVideoSec(null);
+  }
+
   const sync = {
+    recordingLabel: (id: string) => videos.find((v) => v.id === id)?.label,
+    onSelectRecording: selectRecording,
     cursor: phase === 'measuring' ? elapsed : null,
     highlightId: video.id,
     onSeek: (target: number) => seek(elapsedToVideo(target, video.timeline)),
@@ -221,10 +229,7 @@ export default function HpExplorer({ series, videos, labels }: Props) {
             {labels.video.select}
             <select
               value={video.id}
-              onChange={(event) => {
-                setSelectedId(event.target.value);
-                setVideoSec(null);
-              }}
+              onChange={(event) => selectRecording(event.target.value)}
               className="min-h-11 w-full rounded-md border border-muted/40 bg-subtle px-3 font-normal"
             >
               {videos.map((v) => (

@@ -208,5 +208,109 @@
       "id": "lFTIDMYmSsg",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261219-051249",
+    "job": "SAM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "MrpCTDrOH70",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-052301",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "9J2TJ3n8f4Q",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-053406",
+    "job": "RDM",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "JESUM1iKAeE",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-054354",
+    "job": "SMN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "JGYRQHYexQ4",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-055700",
+    "job": "PCT",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "pp7q0aM8vBY",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-063227",
+    "job": "BLM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "k6aJLhHK27E",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-063818",
+    "job": "SAM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "oGjSCX4L_Dk",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261219-064358",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-19",
+    "patch": "7.58",
+    "youtube": {
+      "id": "rZrj7i0KHWE",
+      "offsetSec": 0
+    }
   }
 ]

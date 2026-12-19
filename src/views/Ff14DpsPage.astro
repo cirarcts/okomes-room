@@ -88,7 +88,8 @@ const copy = {
     phaseBefore: '計測前',
     phaseMeasuring: '計測中',
     phaseAfter: '計測終了',
-    seekHint: 'グラフを押すと、その時点へ録画を移動します。',
+    seekHint:
+      'ジョブ名で録画を切り替え、チェックボックスでグラフの表示を切り替えます。グラフを押すと、その時点へ録画を移動します。',
     timelineCaption: '録画全体のうち、色の付いた範囲が計測区間（開始からリセットまで）です。',
     jumpStart: '計測開始',
     jumpLastHit: 'HPが最後に減った時点',
@@ -113,7 +114,10 @@ const copy = {
     records: 'すべての記録',
     recordsCaption: '記録の一覧（新しい順）',
     date: '測定日',
-    status: '扱い',
+    patch: 'パッチ',
+    more: 'さらに表示',
+    less: '折りたたむ',
+    trial: '試験記録',
     note: 'メモ',
     method: '測定方法',
     hpEvidenceTitle: '木人の総HPをどう求めたか',
@@ -190,7 +194,8 @@ const copy = {
     phaseBefore: 'Before measurement',
     phaseMeasuring: 'Measuring',
     phaseAfter: 'Measurement ended',
-    seekHint: 'Click the chart to move the recording to that moment.',
+    seekHint:
+      'Select a job name to switch recordings. Use the checkboxes to show or hide lines. Click the chart to seek.',
     timelineCaption:
       'The highlighted part of the recording is the measured time, from the start until the reset.',
     jumpStart: 'Start',
@@ -216,7 +221,10 @@ const copy = {
     records: 'All records',
     recordsCaption: 'Every record, newest first',
     date: 'Date',
-    status: 'Status',
+    patch: 'Patch',
+    more: 'Show more',
+    less: 'Show less',
+    trial: 'Trial',
     note: 'Note',
     method: 'How it is measured',
     hpEvidenceTitle: 'How we determined maximum HP',
@@ -238,14 +246,10 @@ const copy = {
   },
 }[locale];
 
-const categoryLabel = {
-  ja: { pure: 'ピュアDPS', synergy: 'シナジー持ち' },
-  en: { pure: 'Pure DPS', synergy: 'Synergy DPS' },
-}[locale];
-
-const statusLabel = {
-  ja: { valid: '有効', trial: '試験記録', invalid: '除外' },
-  en: { valid: 'Valid', trial: 'Trial', invalid: 'Excluded' },
+const initialRecordCount = 10;
+const roleLabel = {
+  ja: { melee: 'メレー', ranged: 'レンジ', caster: 'キャスター' },
+  en: { melee: 'Melee', ranged: 'Physical Ranged', caster: 'Magical Ranged' },
 }[locale];
 
 const jobName = (job: Take['job']) => FF14_JOBS[job][locale];
@@ -358,7 +362,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
       {comparison?.basis === 'trial' && (
         <p class="border-warm/60 bg-warm/10 text-fg max-w-3xl rounded-md border px-4 py-3 text-sm">
           <span class="text-warm font-semibold">
-            {statusLabel.trial}
+            {copy.trial}
             {locale === 'ja' ? '：' : ': '}
           </span>
           {copy.trialNotice}
@@ -412,7 +416,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                       {result.job}
                     </span>
                   </th>
-                  <td class="text-muted px-4 py-3">{categoryLabel[result.category]}</td>
+                  <td class="text-muted px-4 py-3">{roleLabel[FF14_JOBS[result.job].role]}</td>
                   <td class="px-4 py-3 text-right font-mono tabular-nums">
                     {formatDuration(result.best.durationSec)}
                   </td>
@@ -585,7 +589,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
         {copy.records}
       </h2>
       <div class="border-muted/25 overflow-x-auto rounded-lg border">
-        <table class="w-full min-w-[40rem] text-left text-sm">
+        <table id="ff14-record-list" class="w-full min-w-[40rem] text-left text-sm">
           <caption class="sr-only">{copy.recordsCaption}</caption>
           <thead class="bg-subtle text-muted">
             <tr>
@@ -599,7 +603,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                 {copy.time}
               </th>
               <th scope="col" class="px-4 py-3 font-semibold">
-                {copy.status}
+                {copy.patch}
               </th>
               <th scope="col" class="px-4 py-3 font-semibold">
                 {copy.note}
@@ -607,8 +611,8 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
             </tr>
           </thead>
           <tbody class="bg-surface divide-muted/15 divide-y">
-            {records.map(({ take, data }) => (
-              <tr>
+            {records.map(({ take, data }, index) => (
+              <tr data-extra-record={index >= initialRecordCount ? '' : undefined}>
                 <td class="px-4 py-3 whitespace-nowrap">{dateFormat.format(take.recordedOn)}</td>
                 <th scope="row" class="px-4 py-3 font-semibold whitespace-nowrap">
                   {jobName(take.job)}
@@ -616,18 +620,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                 <td class="px-4 py-3 text-right font-mono tabular-nums">
                   {formatDuration(take.durationSec)}
                 </td>
-                <td class="px-4 py-3 whitespace-nowrap">
-                  <span
-                    class:list={[
-                      'rounded-sm border px-2 py-0.5 text-xs',
-                      take.status === 'valid' && 'border-accent/60 text-accent',
-                      take.status === 'trial' && 'border-warm/60 text-warm',
-                      take.status === 'invalid' && 'border-muted/50 text-muted',
-                    ]}
-                  >
-                    {statusLabel[take.status]}
-                  </span>
-                </td>
+                <td class="px-4 py-3 whitespace-nowrap">{data.patch ?? '—'}</td>
                 <td class="text-muted px-4 py-3">
                   {(locale === 'ja' ? data.note : data.noteEn) ?? ''}
                 </td>
@@ -636,6 +629,20 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
           </tbody>
         </table>
       </div>
+      {records.length > initialRecordCount && (
+        <button
+          hidden
+          type="button"
+          aria-controls="ff14-record-list"
+          aria-expanded="false"
+          class="group min-h-11 cursor-pointer justify-self-center rounded-md border border-accent/50 px-5 text-sm text-accent hover:bg-accent/10"
+        >
+          <span class="group-aria-expanded:hidden">
+            {copy.more}（{records.length - initialRecordCount}）
+          </span>
+          <span class="hidden group-aria-expanded:inline">{copy.less}</span>
+        </button>
+      )}
     </section>
 
     <section class="grid gap-4" aria-labelledby="ff14-method">
@@ -682,3 +689,27 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
     </section>
   </section>
 </BaseLayout>
+
+<script>
+  const toggle = document.querySelector<HTMLButtonElement>(
+    'button[aria-controls="ff14-record-list"]',
+  );
+  if (toggle) {
+    const rows = document.querySelectorAll<HTMLTableRowElement>(
+      '#ff14-record-list [data-extra-record]',
+    );
+    function expandRecords(expanded: boolean) {
+      rows.forEach((row) => {
+        row.hidden = !expanded;
+      });
+    }
+    expandRecords(false);
+    toggle.hidden = false;
+    toggle.addEventListener('click', () => {
+      const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+      expandRecords(expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      if (!expanded) toggle.scrollIntoView({ block: 'nearest' });
+    });
+  }
+</script>
