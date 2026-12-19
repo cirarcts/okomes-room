@@ -85,6 +85,8 @@ interface Props {
   series: HpChartSeries[];
   hidden: ReadonlySet<string>;
   onToggle: (id: string) => void;
+  recordingLabel?: (id: string) => string | undefined;
+  onSelectRecording?: (id: string) => void;
   /** 火力差の表示間隔。0は全変化点。 */
   gapInterval?: number;
   dpsWindow?: DpsWindow;
@@ -139,6 +141,8 @@ export default function HpChart({
   series,
   hidden,
   onToggle,
+  recordingLabel,
+  onSelectRecording,
   gapInterval,
   dpsWindow,
   labels,
@@ -445,30 +449,52 @@ export default function HpChart({
       </p>
       <fieldset className="flex flex-wrap gap-2">
         <legend className="sr-only">{labels.toggle}</legend>
-        {series.map((s, index) => (
-          <label
-            key={s.id}
-            className={`flex min-h-11 cursor-pointer items-center gap-2 rounded-md border border-muted/30 px-3 text-sm has-[:checked]:border-accent/70 ${
-              s.id === highlightId ? 'bg-accent/10' : 'bg-subtle'
-            }`}
-          >
-            <input
-              type="checkbox"
-              className="size-4 accent-accent"
-              checked={visible(s.id)}
-              onChange={() => onToggle(s.id)}
-            />
-            <span
-              aria-hidden="true"
-              className="h-0.5 w-4 rounded-full"
-              style={{ background: `var(${chartColorToken(index)})` }}
-            />
-            {s.label}
-            {s.id === highlightId && (
-              <span className="text-xs font-semibold text-accent">{labels.current}</span>
-            )}
-          </label>
-        ))}
+        {series.map((s, index) => {
+          const recording = recordingLabel?.(s.id);
+          const current = s.id === highlightId;
+          const content = (
+            <>
+              <span
+                aria-hidden="true"
+                className="h-0.5 w-4 shrink-0 rounded-full"
+                style={{ background: `var(${chartColorToken(index)})` }}
+              />
+              {s.label}
+              {current && (
+                <span className="text-xs font-semibold text-accent">{labels.current}</span>
+              )}
+            </>
+          );
+          const rowClass =
+            'flex min-h-11 w-full items-center gap-2 rounded-md pl-9 pr-3 text-left text-sm';
+          return (
+            <div
+              key={s.id}
+              className={`relative max-w-full rounded-md border border-muted/30 has-[:checked]:border-accent/70 ${current ? 'bg-accent/10' : 'bg-subtle'}`}
+            >
+              <input
+                type="checkbox"
+                aria-label={s.label}
+                className="absolute top-1/2 left-3 z-10 size-4 -translate-y-1/2 cursor-pointer accent-accent"
+                checked={visible(s.id)}
+                onChange={() => onToggle(s.id)}
+              />
+              {recording && onSelectRecording ? (
+                <button
+                  type="button"
+                  className={rowClass + ' cursor-pointer hover:bg-accent/10'}
+                  aria-label={recording}
+                  aria-pressed={current}
+                  onClick={() => onSelectRecording(s.id)}
+                >
+                  {content}
+                </button>
+              ) : (
+                <span className={rowClass}>{content}</span>
+              )}
+            </div>
+          );
+        })}
       </fieldset>
       <div
         role="group"

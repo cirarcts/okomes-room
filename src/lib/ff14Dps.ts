@@ -8,19 +8,19 @@ export const DUMMY_HP = 9_415_000;
 
 /** DPSジョブの略称と表示名。並び順は表示の既定順（ロール順）。 */
 export const FF14_JOBS = {
-  MNK: { ja: 'モンク', en: 'Monk' },
-  DRG: { ja: '竜騎士', en: 'Dragoon' },
-  NIN: { ja: '忍者', en: 'Ninja' },
-  SAM: { ja: '侍', en: 'Samurai' },
-  RPR: { ja: 'リーパー', en: 'Reaper' },
-  VPR: { ja: 'ヴァイパー', en: 'Viper' },
-  BRD: { ja: '吟遊詩人', en: 'Bard' },
-  MCH: { ja: '機工士', en: 'Machinist' },
-  DNC: { ja: '踊り子', en: 'Dancer' },
-  BLM: { ja: '黒魔道士', en: 'Black Mage' },
-  SMN: { ja: '召喚士', en: 'Summoner' },
-  RDM: { ja: '赤魔道士', en: 'Red Mage' },
-  PCT: { ja: 'ピクトマンサー', en: 'Pictomancer' },
+  MNK: { role: 'melee', ja: 'モンク', en: 'Monk' },
+  DRG: { role: 'melee', ja: '竜騎士', en: 'Dragoon' },
+  NIN: { role: 'melee', ja: '忍者', en: 'Ninja' },
+  SAM: { role: 'melee', ja: '侍', en: 'Samurai' },
+  RPR: { role: 'melee', ja: 'リーパー', en: 'Reaper' },
+  VPR: { role: 'melee', ja: 'ヴァイパー', en: 'Viper' },
+  BRD: { role: 'ranged', ja: '吟遊詩人', en: 'Bard' },
+  MCH: { role: 'ranged', ja: '機工士', en: 'Machinist' },
+  DNC: { role: 'ranged', ja: '踊り子', en: 'Dancer' },
+  BLM: { role: 'caster', ja: '黒魔道士', en: 'Black Mage' },
+  SMN: { role: 'caster', ja: '召喚士', en: 'Summoner' },
+  RDM: { role: 'caster', ja: '赤魔道士', en: 'Red Mage' },
+  PCT: { role: 'caster', ja: 'ピクトマンサー', en: 'Pictomancer' },
 } as const;
 
 export type Ff14Job = keyof typeof FF14_JOBS;
