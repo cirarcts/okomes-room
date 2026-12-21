@@ -312,5 +312,100 @@
       "id": "rZrj7i0KHWE",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261221-071149",
+    "job": "NIN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "youtube": {
+      "id": "s5vn1QVHyqY",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-071908",
+    "job": "NIN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "youtube": {
+      "id": "Cj6e_-eY03s",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-072930",
+    "job": "NIN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "youtube": {
+      "id": "9XEoBbNM1KY",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-074206",
+    "job": "NIN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "youtube": {
+      "id": "Xn9dfHKWgaw",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-074758",
+    "job": "NIN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "youtube": {
+      "id": "v9x2pGJx1Io",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-080711",
+    "job": "MCH",
+    "category": "pure",
+    "status": "trial",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "note": "仮採用",
+    "noteEn": "Provisional",
+    "youtube": {
+      "id": "c8sFwp423E8",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261221-081912",
+    "job": "MCH",
+    "category": "pure",
+    "status": "trial",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-21",
+    "patch": "7.58",
+    "note": "仮採用",
+    "noteEn": "Provisional",
+    "youtube": {
+      "id": "y4-QC6Kr_kk",
+      "offsetSec": 0
+    }
   }
 ]
