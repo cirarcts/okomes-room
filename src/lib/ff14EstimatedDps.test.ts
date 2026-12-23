@@ -51,10 +51,10 @@ describe('推定DPS', () => {
   it('完走した区間、途中終了した区間、非バーストの合計を分ける', () => {
     expect(burstBreakdown(points)).toEqual({
       bursts: [
-        { start: 5, seconds: 20, dps: 2824500 / 20 },
-        { start: 65, seconds: 10.5, dps: 941500 / 10.5 },
+        { start: 6, seconds: 20, dps: 2824500 / 20 },
+        { start: 66.5, seconds: 9, dps: 941500 / 9 },
       ],
-      outside: 5649000 / 45,
+      outside: 5649000 / 46.5,
     });
     expect(
       burstBreakdown([

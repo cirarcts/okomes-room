@@ -2,11 +2,13 @@ import { DUMMY_HP, hpAt } from './ff14Dps';
 
 type Point = [number, number];
 
-/** 計測開始からの秒。開幕から毎分05秒〜25秒の20秒間を示す。 */
+export const BURST_DURATION_SEC = 20;
+
+/** 初回は計測開始6秒後。以降は60秒周期に対して毎回0.5秒ずつ遅らせる。 */
 export function burstWindows(end: number): Point[] {
   const windows: Point[] = [];
-  for (let start = 5; start < end; start += 60) {
-    windows.push([start, Math.min(start + 20, end)]);
+  for (let start = 6; start < end; start += 60.5) {
+    windows.push([start, Math.min(start + BURST_DURATION_SEC, end)]);
   }
   return windows;
 }

@@ -5,7 +5,7 @@ import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
 import TimeVariation from '../components/ff14-dps/TimeVariation.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
-import { burstWindows } from '../lib/ff14DamageGap';
+import { BURST_DURATION_SEC, burstWindows } from '../lib/ff14DamageGap';
 import { averageDps, burstBreakdown, formatDps } from '../lib/ff14EstimatedDps';
 import { summarizeTimeVariation } from '../lib/ff14TimeVariation';
 import { getPageLocale, localizedPath } from '../lib/locale';
@@ -49,7 +49,7 @@ const copy = {
       '推定DPSは木人の総HP（9,415,000）を計測秒数で割った値です。最後の攻撃で残りHPを超えたダメージは含みません。',
     burstTitle: 'バースト区間別の推定DPS',
     burstNote:
-      '各ジョブの最速記録で、毎分05秒から20秒間の平均を比較します。区間外はそれ以外の時間をまとめた平均です。',
+      '各ジョブの最速記録で、計測開始6秒後から60.5秒ごとに20秒間の平均を比較します。区間外はそれ以外の時間をまとめた平均です。',
     partial:
       '* は20秒に満たない区間です。併記した秒数で平均を求めています。区間開始までに計測が終了した場合は「—」を表示します。',
     outside: '区間外',
@@ -94,7 +94,7 @@ const copy = {
     jumpStart: '計測開始',
     jumpLastHit: 'HPが最後に減った時点',
     jumpReset: 'リセット',
-    burst: 'バースト目安　毎分05秒〜25秒の20秒間',
+    burst: 'バースト目安　計測開始6秒後から60.5秒ごとに20秒間',
     damageGap: {
       title: '火力差の推移',
       base: '基準',
@@ -154,7 +154,7 @@ const copy = {
       'Estimated DPS divides the dummy’s 9,415,000 HP by the measured time in seconds. It excludes damage beyond the dummy’s remaining HP on the final hit.',
     burstTitle: 'Estimated DPS by burst window',
     burstNote:
-      'Each job’s fastest take is split into 20-second windows starting five seconds into each minute. Outside is the average across all remaining time.',
+      'For each job’s fastest take, we compare 20-second windows starting at 6 seconds and every 60.5 seconds thereafter. Outside is the average across all remaining time.',
     partial:
       '* marks a partial window and shows its measured length. A dash means the take ended before that window.',
     outside: 'Outside',
@@ -201,7 +201,8 @@ const copy = {
     jumpStart: 'Start',
     jumpLastHit: 'Last HP drop',
     jumpReset: 'Reset',
-    burst: 'Estimated burst windows · From 0:05 to 0:25 and every minute thereafter',
+    burst:
+      'Estimated burst windows · 20 seconds starting at 0:06 and every 60.5 seconds thereafter',
     damageGap: {
       title: 'Damage gap over time',
       base: 'Baseline',
@@ -335,6 +336,7 @@ const videos: TakeVideo[] = records
   );
 
 const breakdowns = chartSeries.map((s) => burstBreakdown(s.points));
+const burstTime = (sec: number) => formatDuration(sec).replace(/\.00$|0$/, '');
 const windows = burstWindows(Math.max(0, ...chartSeries.map((s) => s.points.at(-1)?.[0] ?? 0)));
 const title = 'FINAL FANTASY XIV DPS Analyzer';
 ---
@@ -536,12 +538,10 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                 {windows.map(([start], i) => (
                   <th scope="col" class="px-3 py-3 font-semibold">
                     <span class="text-warm">
-                      {i === 0
-                        ? copy.opener
-                        : Math.floor(start / 60) * 60 + (locale === 'ja' ? '秒' : 's')}
+                      {i === 0 ? copy.opener : i * 60 + (locale === 'ja' ? '秒' : 's')}
                     </span>
                     <span class="mt-1 block font-mono text-xs font-normal">
-                      {i}:05–{i}:25
+                      {burstTime(start)}–{burstTime(start + BURST_DURATION_SEC)}
                     </span>
                   </th>
                 ))}
@@ -567,7 +567,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                       return (
                         <td class="px-3 py-3">
                           {burst ? formatDps(burst.dps) : '—'}
-                          {burst && burst.seconds < 20 && (
+                          {burst && burst.seconds < BURST_DURATION_SEC && (
                             <span class="block text-xs text-warm">* {seconds(burst.seconds)}</span>
                           )}
                         </td>
