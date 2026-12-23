@@ -131,7 +131,8 @@ const copy = {
     terms: '著作物利用許諾条件',
     methodItems: [
       '計測時間は、木人のHP表示が100%を下回った瞬間から、削り切ってリセットされ100%に戻った瞬間まで。',
-      'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（精度は約1/60秒）。',
+      'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（約1/60秒間隔）。',
+      '一部の録画では、HP表示が隠れた区間をバトルログとHPバーで検算し、グラフに推定値を補っています。計測の開始・終了は画面のHP表示で判定します。',
       '通常エリアに配置されたLv100木人の総HPは、この展示の測定では一律9,415,000とする。',
       '装備はIL770（新式）で統一する。',
       'マテリアや食事、薬等のバフは使用しない。',
@@ -239,7 +240,8 @@ const copy = {
     terms: 'Materials Usage License',
     methodItems: [
       "Time runs from the moment the dummy's HP drops below 100% until it is depleted and resets to 100%.",
-      'The HP% text and HP bar are read frame by frame from PS5 recordings (about 1/60 s precision).',
+      'The HP% text and HP bar are read frame by frame from PS5 recordings (about 60 frames per second).',
+      'For some recordings, gaps in the HP display are filled with estimates checked against the battle log and HP bar. Start and end times still come from the on-screen HP display.',
       'This exhibit uses a fixed maximum HP of 9,415,000 for level 100 open-world striking dummies.',
       'Gear is unified at item level 770 (the latest crafted set).',
       'No buffs from materia, food, potions or similar are used.',

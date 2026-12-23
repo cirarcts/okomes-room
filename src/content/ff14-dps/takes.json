@@ -379,36 +379,6 @@
     }
   },
   {
-    "id": "20261221-080711",
-    "job": "MCH",
-    "category": "pure",
-    "status": "trial",
-    "itemLevel": 770,
-    "recordedOn": "2026-12-21",
-    "patch": "7.58",
-    "note": "仮採用",
-    "noteEn": "Provisional",
-    "youtube": {
-      "id": "c8sFwp423E8",
-      "offsetSec": 0
-    }
-  },
-  {
-    "id": "20261221-081912",
-    "job": "MCH",
-    "category": "pure",
-    "status": "trial",
-    "itemLevel": 770,
-    "recordedOn": "2026-12-21",
-    "patch": "7.58",
-    "note": "仮採用",
-    "noteEn": "Provisional",
-    "youtube": {
-      "id": "y4-QC6Kr_kk",
-      "offsetSec": 0
-    }
-  },
-  {
     "id": "20261223-063720",
     "job": "RPR",
     "category": "synergy",
@@ -474,5 +444,110 @@
     },
     "note": "攻撃エフェクトあり",
     "noteEn": "Attack effects enabled"
+  },
+  {
+    "id": "20261223-091445",
+    "job": "BLM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "gHm2tbzlwP4",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-092559",
+    "job": "RDM",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "F93Pb_fqQf8",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-093329",
+    "job": "SMN",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "5xB-sM4jeNk",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-094057",
+    "job": "PCT",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "3LhGh64GFqE",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-095232",
+    "job": "SAM",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "GK22g1jhxbQ",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-101519",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "Yc9vIH2PYVc",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261223-112759",
+    "job": "MCH",
+    "category": "pure",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-23",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "wCFyZvpLFcY",
+      "offsetSec": 0
+    }
   }
 ]

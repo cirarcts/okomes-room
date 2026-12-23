@@ -10,6 +10,7 @@ import numpy as np
 from numpy.typing import NDArray
 
 from . import hp_reader as hud
+from .battle_log import LogLine, ScrollTracker
 
 # 対応する解像度の幅と、HUDの座標（1920x1080基準）に対する倍率。
 # 4Kでも HUD の配置は同じで、座標が2倍になるだけなので、切り出してから縮小する。
@@ -29,6 +30,9 @@ class HudFrames:
     offset: tuple[int, int] = (0, 0)
     """HUDの既定の位置からのずれ (dx, dy)（px、1080基準）"""
 
+    log_lines: tuple[LogLine, ...] = ()
+
+
 # 位置の推定に使うフレームの数（録画全体から等間隔に取る）
 LOCATE_SAMPLES = 40
 
@@ -38,7 +42,9 @@ def hud_scale(width: int, height: int) -> int:
     scale = SCALE_BY_WIDTH.get(width)
     # VP9 の録画は高さが16の倍数で記録される（1080 → 1088）が、表示は 1080 の倍数
     if scale is None or height not in (1080 * scale, 1088 * scale):
-        raise ValueError(f"1920x1080 または 3840x2160 の録画のみ対応しています（{width}x{height}）")
+        raise ValueError(
+            f"1920x1080 または 3840x2160 の録画のみ対応しています（{width}x{height}）"
+        )
     return scale
 
 
@@ -67,21 +73,32 @@ def crop_hud(
     """
     dx, dy = offset
     text = _crop(
-        image, scale, hud.TEXT_Y0 + dy, hud.TEXT_Y1 + dy, hud.TEXT_X0 + dx, hud.TEXT_X1 + dx
+        image,
+        scale,
+        hud.TEXT_Y0 + dy,
+        hud.TEXT_Y1 + dy,
+        hud.TEXT_X0 + dx,
+        hud.TEXT_X1 + dx,
     )[..., 0]
-    bar = _crop(image, scale, hud.BAR_Y0 + dy, hud.BAR_Y1 + dy, hud.BAR_X0 + dx, hud.BAR_X1 + dx)
+    bar = _crop(
+        image, scale, hud.BAR_Y0 + dy, hud.BAR_Y1 + dy, hud.BAR_X0 + dx, hud.BAR_X1 + dx
+    )
     return text, np.round(bar).astype(np.uint8)
 
 
 def crop_bar_region(image: NDArray[np.uint8], scale: int) -> NDArray[np.uint8]:
     """位置の推定用に、既定のバーの範囲を上下左右に広げて切り出す。"""
     m = hud.LOCATE_MARGIN
-    region = _crop(image, scale, hud.BAR_Y0 - m, hud.BAR_Y1 + m, hud.BAR_X0 - m, hud.BAR_X1 + m)
+    region = _crop(
+        image, scale, hud.BAR_Y0 - m, hud.BAR_Y1 + m, hud.BAR_X0 - m, hud.BAR_X1 + m
+    )
     return np.round(region).astype(np.uint8)
 
 
 def _locate(
-    container: av.container.InputContainer, stream: av.video.stream.VideoStream, scale: int
+    container: av.container.InputContainer,
+    stream: av.video.stream.VideoStream,
+    scale: int,
 ) -> tuple[int, int]:
     """録画全体から等間隔にフレームを取り、HUDのずれを推定する。"""
     duration = container.duration / av.time_base if container.duration else 0.0
@@ -98,7 +115,7 @@ def _locate(
     return hud.locate_bar(np.stack(regions))
 
 
-def read_hud(path: Path) -> HudFrames:
+def read_hud(path: Path, *, use_log: bool = True) -> HudFrames:
     with av.open(str(path)) as container:
         stream = container.streams.video[0]
         stream.thread_type = "AUTO"
@@ -108,15 +125,27 @@ def read_hud(path: Path) -> HudFrames:
         times: list[float] = []
         texts: list[NDArray[np.float64]] = []
         bars: list[NDArray[np.uint8]] = []
+        tracker = ScrollTracker()
         for frame in container.decode(stream):
             if frame.time is None:
                 continue
+            if (
+                use_log
+                and scale == 2
+                and len(times) % 4 == 0
+                and frame.format.name == "yuv420p"
+            ):
+                plane = frame.planes[0]
+                luma = np.frombuffer(plane, np.uint8).reshape(-1, plane.line_size)
+                tracker.observe(frame.time, luma[1600:1990, :800])
             text, bar = crop_hud(frame.to_ndarray(format="rgb24"), scale, offset)
             times.append(frame.time)
             texts.append(text)
             bars.append(bar)
         rate = float(stream.average_rate) if stream.average_rate else 0.0
-        duration = container.duration / av.time_base if container.duration else times[-1]
+        duration = (
+            container.duration / av.time_base if container.duration else times[-1]
+        )
     return HudFrames(
         times=np.asarray(times),
         text=np.asarray(texts),
@@ -124,4 +153,5 @@ def read_hud(path: Path) -> HudFrames:
         frame_rate=rate,
         duration=float(duration),
         offset=offset,
+        log_lines=tuple(tracker.lines),
     )
