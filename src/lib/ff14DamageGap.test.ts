@@ -2,19 +2,19 @@ import { describe, expect, it } from 'vitest';
 import { burstWindows, damageGap, formatGap } from './ff14DamageGap';
 
 describe('バースト区間', () => {
-  it('毎分05秒からの20秒間を示し、最後は計測終了で切る', () => {
-    expect(burstWindows(307)).toEqual([
-      [5, 25],
-      [65, 85],
-      [125, 145],
-      [185, 205],
-      [245, 265],
-      [305, 307],
+  it('6秒から60.5秒間隔で20秒間を示し、最後は計測終了で切る', () => {
+    expect(burstWindows(310)).toEqual([
+      [6, 26],
+      [66.5, 86.5],
+      [127, 147],
+      [187.5, 207.5],
+      [248, 268],
+      [308.5, 310],
     ]);
   });
   it('開始と同時に終わる区間は描かない', () => {
-    expect(burstWindows(5)).toEqual([]);
-    expect(burstWindows(65)).toEqual([[5, 25]]);
+    expect(burstWindows(6)).toEqual([]);
+    expect(burstWindows(66.5)).toEqual([[6, 26]]);
   });
 });
 describe('累積火力差', () => {
