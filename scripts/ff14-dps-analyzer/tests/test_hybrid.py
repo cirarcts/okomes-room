@@ -133,3 +133,12 @@ def test_no_fill_for_simultaneous_hits():
         series, t, values, c, values / 100, hits, []
     )
     assert not added and review == [2.5] and result == series
+
+
+@pytest.mark.parametrize("shift,bonus", [(440, False), (390, True)])
+def test_clipped_damage_suffix_does_not_skip_next_hit(shift, bonus):
+    row = render("120596", bonus=bonus)
+    clipped = np.zeros_like(row)
+    clipped[:, shift:] = row[:, :-shift]
+    lines = (log.LogLine(1, [clipped, clipped]), log.LogLine(2, [row, row]))
+    assert log.read_hits(lines, 3) == ([log.Hit(2, 120596)], [])

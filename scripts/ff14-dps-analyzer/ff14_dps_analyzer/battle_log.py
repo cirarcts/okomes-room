@@ -110,7 +110,7 @@ def _read(
     for offset in (0, 56, 70):
         x = end + offset
         if (
-            x + 78 <= row.size
+            x + 78 <= row.shape[1]
             and (_windows(row[:, x - 2 : x + 78], 70) @ suffix).max() >= 0.70
         ):
             return value
