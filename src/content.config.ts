@@ -4,6 +4,7 @@ import { z } from 'astro/zod';
 
 import videoChannelsJson from './content/video-shelf/channels.json';
 import { DPS_CATEGORIES, FF14_JOB_CODES, TAKE_STATUSES, TAKE_VARIANTS } from './lib/ff14Dps';
+import { GEAR_SLOT_IDS, MATERIA_IDS } from './lib/ff14Materia';
 import { locales } from './lib/locale';
 import { EFFECT_CATEGORIES } from './lib/kemperEffectCategories';
 import { CHANNEL_ID_PATTERN, VIDEO_ID_PATTERN, VIDEO_KINDS } from './lib/videoShelf';
@@ -326,6 +327,19 @@ const ff14Takes = defineCollection({
     ),
 });
 
+// FF14 DPS Analyzer：マテリアありの記録で装着したマテリア。ジョブ・パッチ・ILごとに1件。
+const ff14Materia = defineCollection({
+  loader: file('./src/content/ff14-dps/materia.json'),
+  schema: z.object({
+    id: z.string().regex(SLUG_PATTERN),
+    job: z.enum(FF14_JOB_CODES),
+    patch: z.string().regex(/^\d+\.\d+[a-z]?$/, 'パッチは 7.4 のように記入してください。'),
+    itemLevel: z.number().int().positive(),
+    // 全部位を必須にし、装着していない部位は空の配列にする（書き忘れと区別するため）。
+    slots: z.record(z.enum(GEAR_SLOT_IDS), z.array(z.enum(MATERIA_IDS)).max(5)),
+  }),
+});
+
 const httpsUrl = z
   .url()
   .refine((url) => url.startsWith('https://'), 'リンクは https:// で始めてください。');
@@ -431,4 +445,5 @@ export const collections = {
   channelUploads,
   ff14Analyses,
   ff14Takes,
+  ff14Materia,
 };

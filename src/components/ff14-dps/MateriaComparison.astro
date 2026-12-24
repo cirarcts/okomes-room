@@ -1,5 +1,13 @@
 ---
-import { FF14_JOBS, formatDuration } from '../../lib/ff14Dps';
+import { FF14_JOBS, formatDuration, type Ff14Job } from '../../lib/ff14Dps';
+import {
+  FF14_MATERIA,
+  GEAR_SLOTS,
+  GEAR_SLOT_IDS,
+  countMateria,
+  type MateriaId,
+  type MateriaSlots,
+} from '../../lib/ff14Materia';
 import type { VariantComparison } from '../../lib/ff14TimeVariation';
 import type { Locale } from '../../lib/locale';
 import type { TakeVideo } from './HpExplorer';
@@ -7,11 +15,12 @@ import TimeDotPlot from './TimeDotPlot.astro';
 
 interface Props {
   conditions: VariantComparison[];
+  materiaSets: { job: Ff14Job; patch: string; itemLevel: number; slots: MateriaSlots }[];
   videos: Pick<TakeVideo, 'id' | 'youtubeId'>[];
   locale: Locale;
 }
 
-const { conditions, videos, locale } = Astro.props;
+const { conditions, materiaSets, videos, locale } = Astro.props;
 const copy = {
   ja: {
     title: 'マテリアの有無による違い',
@@ -28,6 +37,10 @@ const copy = {
     mean: '平均',
     patch: 'パッチ',
     second: '秒',
+    materia: '装着したマテリア',
+    slot: '部位',
+    total: '合計',
+    empty: 'なし',
   },
   en: {
     title: 'Effect of materia',
@@ -44,6 +57,10 @@ const copy = {
     mean: 'Mean',
     patch: 'Patch',
     second: ' s',
+    materia: 'Materia used',
+    slot: 'Slot',
+    total: 'Total',
+    empty: 'None',
   },
 }[locale];
 
@@ -51,6 +68,10 @@ const signed = (value: number, digits: number) => {
   const text = Math.abs(value).toFixed(digits);
   return Number(text) === 0 ? text : `${value > 0 ? '+' : '−'}${text}`;
 };
+const materiaText = (materia: readonly MateriaId[]) =>
+  countMateria(materia)
+    .map(({ id, count }) => `${FF14_MATERIA[id].stat[locale]} ×${count}`)
+    .join(locale === 'ja' ? '・' : ', ') || copy.empty;
 const groups = [copy.without, copy.with, copy.diff];
 ---
 
@@ -61,6 +82,15 @@ const groups = [copy.without, copy.with, copy.diff];
   <p class="text-muted text-sm">{copy.lead}</p>
   {conditions.map(({ patch, itemLevel, jobs }) => {
     const condition = `${copy.patch} ${patch} · IL ${itemLevel}`;
+    const sets = jobs.flatMap(({ job }) => {
+      const set = materiaSets.find(
+        (s) => s.job === job && s.patch === patch && s.itemLevel === itemLevel,
+      );
+      return set
+        ? [{ job, slots: set.slots, all: GEAR_SLOT_IDS.flatMap((id) => set.slots[id]) }]
+        : [];
+    });
+    const used = countMateria(sets.flatMap(({ all }) => all));
     return (
       <div class="grid min-w-0 gap-3">
         <h3 class="text-lg font-semibold">{condition}</h3>
@@ -155,6 +185,71 @@ const groups = [copy.without, copy.with, copy.diff];
           {videos}
           {locale}
         />
+        {sets.length > 0 && (
+          <details class="border-muted/25 bg-surface min-w-0 rounded-lg border px-3 py-3 sm:px-4">
+            <summary class="cursor-pointer text-sm font-semibold">{copy.materia}</summary>
+            <div
+              class="mt-3 overflow-x-auto"
+              role="region"
+              aria-label={`${copy.materia} (${condition})`}
+            >
+              <table class="w-full text-left text-sm">
+                <caption class="sr-only">
+                  {copy.materia} ({condition})
+                </caption>
+                <thead class="text-muted">
+                  <tr>
+                    <th scope="col" class="py-2 pr-2 font-semibold whitespace-nowrap">
+                      {copy.slot}
+                    </th>
+                    {sets.map(({ job }) => (
+                      <th scope="col" class="px-2 py-2 font-semibold">
+                        {FF14_JOBS[job][locale]}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="divide-muted/15 divide-y">
+                  {GEAR_SLOT_IDS.map((slot) => (
+                    <tr>
+                      <th scope="row" class="py-2 pr-2 font-normal whitespace-nowrap">
+                        {GEAR_SLOTS[slot][locale]}
+                      </th>
+                      {sets.map(({ slots }) => (
+                        <td class="px-2 py-2">{materiaText(slots[slot])}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot class="border-muted/40 border-t">
+                  <tr>
+                    <th scope="row" class="py-2 pr-2 align-top font-semibold whitespace-nowrap">
+                      {copy.total}
+                    </th>
+                    {sets.map(({ all }) => (
+                      <td class="px-2 py-2 font-semibold">
+                        {countMateria(all).map(({ id, count, total }) => (
+                          <span class="block">
+                            {FF14_MATERIA[id].stat[locale]} ×{count} (+{total})
+                          </span>
+                        ))}
+                      </td>
+                    ))}
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+            <ul class="text-muted mt-3 grid gap-1 text-xs">
+              {used.map(({ id }) => (
+                <li>
+                  {FF14_MATERIA[id].stat[locale]} +{FF14_MATERIA[id].value}
+                  {' — '}
+                  {FF14_MATERIA[id][locale]}
+                </li>
+              ))}
+            </ul>
+          </details>
+        )}
       </div>
     );
   })}
