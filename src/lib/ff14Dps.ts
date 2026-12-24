@@ -39,11 +39,20 @@ export type DpsCategory = (typeof DPS_CATEGORIES)[number];
 export const TAKE_STATUSES = ['valid', 'trial', 'invalid'] as const;
 export type TakeStatus = (typeof TAKE_STATUSES)[number];
 
+/**
+ * 基準の測定条件から1つだけ変えた条件。省略した記録は基準条件とみなす。
+ * 基準条件の順位や集計には混ぜず、同じジョブの基準記録との差を見るために使う。
+ * - materia：装備にマテリアを装着
+ */
+export const TAKE_VARIANTS = ['materia'] as const;
+export type TakeVariant = (typeof TAKE_VARIANTS)[number];
+
 export interface Take {
   id: string;
   job: Ff14Job;
   category: DpsCategory;
   status: TakeStatus;
+  variant?: TakeVariant;
   recordedOn: Date;
   /** 計測時間（開始からリセットまで、秒） */
   durationSec: number;
@@ -71,10 +80,12 @@ export interface Comparison {
 /**
  * ジョブごとの最速テイクを選び、計測時間の短い順に並べる。
  * 有効テイクが1件でもあれば有効テイクだけで比較し、試験記録とは混ぜない。
+ * 条件を変えた記録（variant）は使わない。
  */
 export function compareJobs(takes: readonly Take[]): Comparison | null {
-  const basis = takes.some((take) => take.status === 'valid') ? 'valid' : 'trial';
-  const eligible = takes.filter((take) => take.status === basis);
+  const baseline = takes.filter((take) => take.variant === undefined);
+  const basis = baseline.some((take) => take.status === 'valid') ? 'valid' : 'trial';
+  const eligible = baseline.filter((take) => take.status === basis);
   if (eligible.length === 0) return null;
 
   const byJob = new Map<Ff14Job, Take[]>();

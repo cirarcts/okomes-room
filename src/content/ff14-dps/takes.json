@@ -669,5 +669,53 @@
       "id": "o0zuk0uJ5dA",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261224-210506",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "variant": "materia",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "yMH-4iQofT4",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-211644",
+    "job": "BLM",
+    "category": "pure",
+    "status": "valid",
+    "variant": "materia",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "2IEBz-wCKC0",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-212227",
+    "job": "VPR",
+    "category": "pure",
+    "status": "valid",
+    "variant": "materia",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "_5xQpKQcT_Y",
+      "offsetSec": 0
+    }
   }
 ]

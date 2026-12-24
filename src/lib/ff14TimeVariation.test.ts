@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
-import { summarizeTimeVariation } from './ff14TimeVariation';
+import { compareVariant, summarizeTimeVariation } from './ff14TimeVariation';
 
 type VariationTake = Parameters<typeof summarizeTimeVariation>[0][number];
 
@@ -82,5 +82,46 @@ describe('summarizeTimeVariation', () => {
       sampleSd: null,
       cvPercent: null,
     });
+  });
+});
+
+describe('compareVariant', () => {
+  it('同じジョブの基準の記録との差を求め、基準の集計には混ぜない', () => {
+    const takes = [
+      take({ id: 'base-a', durationSec: 290 }),
+      take({ id: 'base-b', durationSec: 310, measurementSet: 'opener-a' }),
+      take({ id: 'materia-a', durationSec: 280, variant: 'materia', measurementSet: 'materia-a' }),
+      take({ id: 'materia-b', durationSec: 290, variant: 'materia' }),
+    ];
+    const [condition] = compareVariant(takes, 'materia');
+    expect(condition).toMatchObject({ patch: '7.58', itemLevel: 770 });
+    expect(condition.jobs).toHaveLength(1);
+    expect(condition.jobs[0]).toMatchObject({
+      job: 'VPR',
+      baseline: { takes: [{ id: 'base-a' }, { id: 'base-b' }], mean: 300 },
+      variant: { takes: [{ id: 'materia-a' }, { id: 'materia-b' }], mean: 285 },
+      fastestDiffSec: -10,
+      meanDiffSec: -15,
+      meanDiffPercent: -5,
+    });
+
+    const baselineIds = summarizeTimeVariation(takes)[0].series.flatMap((row) =>
+      row.takes.map(({ id }) => id),
+    );
+    expect(baselineIds).toEqual(['base-a', 'base-b']);
+  });
+
+  it('ジョブ・パッチ・ILがそろう組がなければ比較しない', () => {
+    const materia = take({ id: 'materia', variant: 'materia' });
+    expect(compareVariant([materia], 'materia')).toEqual([]);
+    expect(compareVariant([take()], 'materia')).toEqual([]);
+    for (const other of [
+      take({ job: 'BLM' }),
+      take({ patch: '7.5' }),
+      take({ itemLevel: 790 }),
+      take({ status: 'trial' }),
+    ]) {
+      expect(compareVariant([materia, other], 'materia')).toEqual([]);
+    }
   });
 });

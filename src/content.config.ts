@@ -3,7 +3,7 @@ import { file, glob, type Loader } from 'astro/loaders';
 import { z } from 'astro/zod';
 
 import videoChannelsJson from './content/video-shelf/channels.json';
-import { DPS_CATEGORIES, FF14_JOB_CODES, TAKE_STATUSES } from './lib/ff14Dps';
+import { DPS_CATEGORIES, FF14_JOB_CODES, TAKE_STATUSES, TAKE_VARIANTS } from './lib/ff14Dps';
 import { locales } from './lib/locale';
 import { EFFECT_CATEGORIES } from './lib/kemperEffectCategories';
 import { CHANNEL_ID_PATTERN, VIDEO_ID_PATTERN, VIDEO_KINDS } from './lib/videoShelf';
@@ -294,6 +294,8 @@ const ff14Takes = defineCollection({
       job: z.enum(FF14_JOB_CODES),
       category: z.enum(DPS_CATEGORIES),
       status: z.enum(TAKE_STATUSES),
+      // 基準の測定条件から1つだけ変えた条件。基準どおりの記録では省略する。
+      variant: z.enum(TAKE_VARIANTS).optional(),
       recordedOn: z.coerce.date(),
       recordedAt: z.iso.datetime({ offset: true }).optional(),
       patch: z
@@ -316,6 +318,11 @@ const ff14Takes = defineCollection({
       ({ measurementSet, patch, itemLevel }) =>
         measurementSet === undefined || (patch !== undefined && itemLevel !== undefined),
       { message: '測定セットにはパッチとILが必要です。', path: ['measurementSet'] },
+    )
+    .refine(
+      ({ variant, patch, itemLevel }) =>
+        variant === undefined || (patch !== undefined && itemLevel !== undefined),
+      { message: '条件を変えた記録にはパッチとILが必要です。', path: ['variant'] },
     ),
 });
 

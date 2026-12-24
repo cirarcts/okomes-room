@@ -1,0 +1,162 @@
+---
+import { FF14_JOBS, formatDuration } from '../../lib/ff14Dps';
+import type { VariantComparison } from '../../lib/ff14TimeVariation';
+import type { Locale } from '../../lib/locale';
+import type { TakeVideo } from './HpExplorer';
+import TimeDotPlot from './TimeDotPlot.astro';
+
+interface Props {
+  conditions: VariantComparison[];
+  videos: Pick<TakeVideo, 'id' | 'youtubeId'>[];
+  locale: Locale;
+}
+
+const { conditions, videos, locale } = Astro.props;
+const copy = {
+  ja: {
+    title: 'マテリアの有無による違い',
+    lead: '装備のILは変えず、マテリアを装着した記録と装着していない記録を同じジョブで比べます。マテリアありの記録は、ジョブ比較やタイムのばらつきには含めません。',
+    note: '差は「あり − なし」で、マイナスはマテリアありの方が速いことを示します。%は、なしの平均タイムに対する割合です。タイムはクリティカルや操作でも変わるため、回数が少ない間は、差のすべてがマテリアの効果とは限りません。',
+    job: 'ジョブ',
+    without: 'マテリアなし',
+    with: 'マテリアあり',
+    shortWithout: 'なし',
+    shortWith: 'あり',
+    diff: '差',
+    count: '有効回数',
+    fastest: '最速',
+    mean: '平均',
+    patch: 'パッチ',
+    second: '秒',
+  },
+  en: {
+    title: 'Effect of materia',
+    lead: 'This compares takes with and without materia for the same job at the same item level. Takes with materia are not included in the job comparison or the time variation above.',
+    note: 'Differences are "with" minus "without", so a negative value means the takes with materia were faster. The percentage is relative to the mean time without materia. Critical hits and execution also change the time, so with only a few takes the difference may not come from materia alone.',
+    job: 'Job',
+    without: 'Without materia',
+    with: 'With materia',
+    shortWithout: 'Without',
+    shortWith: 'With',
+    diff: 'Difference',
+    count: 'Valid takes',
+    fastest: 'Fastest',
+    mean: 'Mean',
+    patch: 'Patch',
+    second: ' s',
+  },
+}[locale];
+
+const signed = (value: number, digits: number) => {
+  const text = Math.abs(value).toFixed(digits);
+  return Number(text) === 0 ? text : `${value > 0 ? '+' : '−'}${text}`;
+};
+const groups = [copy.without, copy.with, copy.diff];
+---
+
+<section class="grid min-w-0 gap-4" aria-labelledby="ff14-materia">
+  <h2 id="ff14-materia" class="text-xl font-semibold sm:text-2xl">
+    {copy.title}
+  </h2>
+  <p class="text-muted text-sm">{copy.lead}</p>
+  {conditions.map(({ patch, itemLevel, jobs }) => {
+    const condition = `${copy.patch} ${patch} · IL ${itemLevel}`;
+    return (
+      <div class="grid min-w-0 gap-3">
+        <h3 class="text-lg font-semibold">{condition}</h3>
+        <div
+          class="border-muted/25 overflow-x-auto rounded-lg border"
+          role="region"
+          aria-label={`${copy.title} (${condition})`}
+        >
+          <table class="w-full min-w-[46rem] text-right text-sm whitespace-nowrap">
+            <caption class="sr-only">
+              {copy.title} ({condition})
+            </caption>
+            <thead class="bg-subtle text-muted">
+              <tr>
+                <th scope="col" rowspan="2" class="px-3 py-3 text-left font-semibold">
+                  {copy.job}
+                </th>
+                {groups.map((label, index) => (
+                  <th
+                    scope="colgroup"
+                    colspan={index === 2 ? 2 : 3}
+                    class="border-muted/25 border-l px-3 pt-3 pb-1 text-center font-semibold"
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+              <tr>
+                {[
+                  copy.count,
+                  copy.fastest,
+                  copy.mean,
+                  copy.count,
+                  copy.fastest,
+                  copy.mean,
+                  copy.fastest,
+                  copy.mean,
+                ].map((label, index) => (
+                  <th
+                    scope="col"
+                    class:list={[
+                      'px-3 pt-1 pb-3 text-xs font-normal',
+                      index % 3 === 0 && 'border-muted/25 border-l',
+                    ]}
+                  >
+                    {label}
+                  </th>
+                ))}
+              </tr>
+            </thead>
+            <tbody class="bg-surface divide-muted/15 divide-y">
+              {jobs.map((row) => (
+                <tr>
+                  <th scope="row" class="px-3 py-3 text-left font-semibold">
+                    {FF14_JOBS[row.job][locale]}
+                  </th>
+                  {[row.baseline, row.variant].map(({ takes, fastest, mean }) => (
+                    <>
+                      <td class="border-muted/25 border-l px-3 py-3 font-mono tabular-nums">
+                        {takes.length}
+                      </td>
+                      <td class="px-3 py-3 font-mono tabular-nums">{formatDuration(fastest)}</td>
+                      <td class="px-3 py-3 font-mono tabular-nums">{formatDuration(mean)}</td>
+                    </>
+                  ))}
+                  <td class="border-muted/25 border-l px-3 py-3 font-mono tabular-nums">
+                    {signed(row.fastestDiffSec, 2)}
+                    {copy.second}
+                  </td>
+                  <td class="text-accent px-3 py-3 font-mono font-semibold tabular-nums">
+                    {signed(row.meanDiffSec, 2)}
+                    {copy.second} ({signed(row.meanDiffPercent, 1)}%)
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <TimeDotPlot
+          rows={jobs.flatMap(({ job, baseline, variant }) => [
+            {
+              ...baseline,
+              label: `${job} ${copy.shortWithout}`,
+              name: `${FF14_JOBS[job][locale]} · ${copy.without}`,
+            },
+            {
+              ...variant,
+              label: `${job} ${copy.shortWith}`,
+              name: `${FF14_JOBS[job][locale]} · ${copy.with}`,
+            },
+          ])}
+          {videos}
+          {locale}
+        />
+      </div>
+    );
+  })}
+  <p class="text-muted text-sm">{copy.note}</p>
+</section>
