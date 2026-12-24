@@ -10,6 +10,14 @@ from numpy.typing import NDArray
 
 Image = NDArray[np.uint8]
 
+# ログの既定の位置と大きさ（4K基準）
+LOG_Y0 = 1600
+LOG_ROWS = 15
+ROW_HEIGHT = 26
+LOG_WIDTH = 800
+# 行は26px間隔で並ぶため、半行を超えるずれは隣の行と区別できない
+MAX_OFFSET_Y = 12
+
 
 @dataclass
 class LogLine:
@@ -33,7 +41,7 @@ class ScrollTracker:
         self.last_time = -np.inf
 
     def observe(self, time: float, image: Image) -> None:
-        rows = image.reshape(15, 26, 800)
+        rows = image.reshape(LOG_ROWS, ROW_HEIGHT, LOG_WIDTH)
         features = _normalize(rows[:, 4:22:2, 110:570:2].reshape(15, -1))
         if self.previous is not None:
             similarity = self.previous @ features.T
@@ -115,6 +123,39 @@ def _read(
         ):
             return value
     return None
+
+
+def crop_log(luma: Image, offset_y: int = 0) -> Image:
+    """4Kフレームの輝度からログの範囲を切り出す。"""
+    y0 = LOG_Y0 + offset_y
+    return luma[y0 : y0 + LOG_ROWS * ROW_HEIGHT, :LOG_WIDTH]
+
+
+def crop_search_region(luma: Image) -> Image:
+    """位置の推定用に、既定の範囲を上下に広げて切り出す。"""
+    y0 = LOG_Y0 - MAX_OFFSET_Y
+    y1 = LOG_Y0 + LOG_ROWS * ROW_HEIGHT + MAX_OFFSET_Y
+    return luma[y0:y1, :LOG_WIDTH]
+
+
+def locate_log(regions: list[Image]) -> int:
+    """ダメージの行を最も多く読める縦のずれ（px、4K基準）を返す。
+
+    行の枠が1pxずれるだけでも読めなくなるため、実際の読み取り結果で決める。
+    同数なら既定の位置に近い方を選び、1行も読めなければ0を返す。
+    """
+    templates = _templates()
+
+    def count(offset: int) -> int:
+        y0 = MAX_OFFSET_Y + offset
+        return sum(
+            _read(region[y : y + ROW_HEIGHT], *templates) is not None
+            for region in regions
+            for y in range(y0, y0 + LOG_ROWS * ROW_HEIGHT, ROW_HEIGHT)
+        )
+
+    offsets = sorted(range(-MAX_OFFSET_Y, MAX_OFFSET_Y + 1), key=abs)
+    return max(offsets, key=count)
 
 
 def read_hits(

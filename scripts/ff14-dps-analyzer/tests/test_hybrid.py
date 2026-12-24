@@ -142,3 +142,30 @@ def test_clipped_damage_suffix_does_not_skip_next_hit(shift, bonus):
     clipped[:, shift:] = row[:, :-shift]
     lines = (log.LogLine(1, [clipped, clipped]), log.LogLine(2, [row, row]))
     assert log.read_hits(lines, 3) == ([log.Hit(2, 120596)], [])
+
+
+def screen(offset, rows=log.LOG_ROWS):
+    """ログを既定の位置から offset だけずらして描いた4Kフレームの輝度。"""
+    luma = np.zeros((2160, 3840), dtype=np.uint8)
+    for n in range(rows):
+        y = log.LOG_Y0 + offset + n * log.ROW_HEIGHT
+        luma[y : y + log.ROW_HEIGHT, : log.LOG_WIDTH] = render(str(34567 + n))
+    return luma
+
+
+@pytest.mark.parametrize("offset", [-log.MAX_OFFSET_Y, -1, 0, 9, log.MAX_OFFSET_Y])
+def test_locate_log_finds_vertical_offset(offset):
+    luma = screen(offset)
+    assert log.locate_log([log.crop_search_region(luma)]) == offset
+    first = log.crop_log(luma, offset)[: log.ROW_HEIGHT]
+    assert log._read(first, *log._templates()) == 34567
+
+
+def test_locate_log_defaults_to_zero_without_readable_rows():
+    assert log.locate_log([]) == 0
+    assert log.locate_log([log.crop_search_region(screen(0, rows=0))]) == 0
+
+
+def test_locate_log_uses_frames_with_damage():
+    regions = [log.crop_search_region(screen(9, rows=n)) for n in (0, 0, 2)]
+    assert log.locate_log(regions) == 9

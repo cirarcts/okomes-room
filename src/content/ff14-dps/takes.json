@@ -549,5 +549,125 @@
       "id": "wCFyZvpLFcY",
       "offsetSec": 0
     }
+  },
+  {
+    "id": "20261224-170231",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "LMKMi1GhMUY",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-171224",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "ukxVl46KuOk",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-171822",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "Nd7Vzjna00c",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-172950",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "BjYwzJ5r1uk",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-173539",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "_NS5uATSsLM",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-203103",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "Vty0LQowIqI",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-204109",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "XlAYi1SoM2Q",
+      "offsetSec": 0
+    }
+  },
+  {
+    "id": "20261224-204713",
+    "job": "RPR",
+    "category": "synergy",
+    "status": "valid",
+    "itemLevel": 770,
+    "recordedOn": "2026-12-24",
+    "patch": "7.58",
+    "note": "攻撃エフェクトあり",
+    "noteEn": "Attack effects enabled",
+    "youtube": {
+      "id": "o0zuk0uJ5dA",
+      "offsetSec": 0
+    }
   }
 ]
