@@ -1,0 +1,40 @@
+[
+  {
+    "id": "vpr-7-58-il770",
+    "job": "VPR",
+    "patch": "7.58",
+    "itemLevel": 770,
+    "slots": {
+      "weapon": ["savage-aim-xii", "savage-aim-xii"],
+      "head": ["savage-aim-xii", "savage-might-xii"],
+      "body": ["heavens-eye-xii", "heavens-eye-xii"],
+      "hands": ["heavens-eye-xii", "savage-might-xii"],
+      "legs": ["savage-aim-xii", "savage-aim-xii"],
+      "feet": ["savage-aim-xii", "heavens-eye-xii"],
+      "earrings": ["savage-aim-xii"],
+      "necklace": ["heavens-eye-xii"],
+      "bracelet": ["savage-aim-xii"],
+      "ring1": ["heavens-eye-xii"],
+      "ring2": ["heavens-eye-xii"]
+    }
+  },
+  {
+    "id": "blm-7-58-il770",
+    "job": "BLM",
+    "patch": "7.58",
+    "itemLevel": 770,
+    "slots": {
+      "weapon": ["savage-aim-xii", "savage-aim-xii"],
+      "head": ["savage-aim-xii", "heavens-eye-xii"],
+      "body": ["savage-aim-xii", "savage-aim-xii"],
+      "hands": ["heavens-eye-xii", "heavens-eye-xii"],
+      "legs": ["savage-aim-xii", "savage-aim-xii"],
+      "feet": ["heavens-eye-xii", "savage-might-xii"],
+      "earrings": ["savage-aim-xii"],
+      "necklace": ["savage-aim-xii"],
+      "bracelet": ["savage-aim-xii"],
+      "ring1": ["heavens-eye-xii"],
+      "ring2": ["heavens-eye-xii"]
+    }
+  }
+]

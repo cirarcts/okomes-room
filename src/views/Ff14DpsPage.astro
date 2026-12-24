@@ -305,6 +305,7 @@ const timedTakes = records.map(
 );
 const timeVariation = summarizeTimeVariation(timedTakes);
 const materiaComparison = compareVariant(timedTakes, 'materia');
+const materiaSets = (await getCollection('ff14Materia')).map(({ data }) => data);
 const chartSeries = (comparison?.results ?? []).map(({ best }) => {
   const record = records.find((r) => r.take.id === best.id);
   if (!record) throw new Error(`記録 "${best.id}" が見つかりません。`);
@@ -478,7 +479,12 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
     {timeVariation.length > 0 && <TimeVariation conditions={timeVariation} {videos} {locale} />}
 
     {materiaComparison.length > 0 && (
-      <MateriaComparison conditions={materiaComparison} {videos} {locale} />
+      <MateriaComparison
+        conditions={materiaComparison}
+        materiaSets={materiaSets}
+        {videos}
+        {locale}
+      />
     )}
 
     {chartSeries.length > 0 && (
