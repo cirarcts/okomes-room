@@ -10,7 +10,13 @@ import numpy as np
 from numpy.typing import NDArray
 
 from . import hp_reader as hud
-from .battle_log import LogLine, ScrollTracker
+from .battle_log import (
+    LogLine,
+    ScrollTracker,
+    crop_log,
+    crop_search_region,
+    locate_log,
+)
 
 # 対応する解像度の幅と、HUDの座標（1920x1080基準）に対する倍率。
 # 4Kでも HUD の配置は同じで、座標が2倍になるだけなので、切り出してから縮小する。
@@ -31,10 +37,14 @@ class HudFrames:
     """HUDの既定の位置からのずれ (dx, dy)（px、1080基準）"""
 
     log_lines: tuple[LogLine, ...] = ()
+    log_offset_y: int = 0
+    """バトルログの既定の位置からの縦のずれ（px、4K基準）"""
 
 
 # 位置の推定に使うフレームの数（録画全体から等間隔に取る）
 LOCATE_SAMPLES = 40
+# ログの行は1フレームに何行も並ぶため、位置の推定は一部のフレームで足りる
+LOG_LOCATE_STEP = 4
 
 
 def hud_scale(width: int, height: int) -> int:
@@ -95,24 +105,38 @@ def crop_bar_region(image: NDArray[np.uint8], scale: int) -> NDArray[np.uint8]:
     return np.round(region).astype(np.uint8)
 
 
+def _log_luma(frame: av.VideoFrame, scale: int) -> NDArray[np.uint8] | None:
+    """ログを読める形式（4K・YUV420P）なら輝度を返す。"""
+    if scale != 2 or frame.format.name != "yuv420p":
+        return None
+    plane = frame.planes[0]
+    return np.frombuffer(plane, np.uint8).reshape(-1, plane.line_size)
+
+
 def _locate(
     container: av.container.InputContainer,
     stream: av.video.stream.VideoStream,
     scale: int,
-) -> tuple[int, int]:
-    """録画全体から等間隔にフレームを取り、HUDのずれを推定する。"""
+    use_log: bool,
+) -> tuple[tuple[int, int], int]:
+    """録画全体から等間隔にフレームを取り、HUDとバトルログのずれを推定する。"""
     duration = container.duration / av.time_base if container.duration else 0.0
     if duration <= 0 or stream.time_base is None:
-        return (0, 0)
+        return (0, 0), 0
     regions: list[NDArray[np.uint8]] = []
+    log_regions: list[NDArray[np.uint8]] = []
     for k in range(LOCATE_SAMPLES):
         target = duration * (k + 0.5) / LOCATE_SAMPLES
         container.seek(int(target / stream.time_base), stream=stream)
         for frame in container.decode(stream):
             if frame.time is not None and frame.time >= target:
                 regions.append(crop_bar_region(frame.to_ndarray(format="rgb24"), scale))
+                if use_log and k % LOG_LOCATE_STEP == 0:
+                    luma = _log_luma(frame, scale)
+                    if luma is not None:
+                        log_regions.append(crop_search_region(luma).copy())
                 break
-    return hud.locate_bar(np.stack(regions))
+    return hud.locate_bar(np.stack(regions)), locate_log(log_regions)
 
 
 def read_hud(path: Path, *, use_log: bool = True) -> HudFrames:
@@ -120,7 +144,7 @@ def read_hud(path: Path, *, use_log: bool = True) -> HudFrames:
         stream = container.streams.video[0]
         stream.thread_type = "AUTO"
         scale = hud_scale(stream.codec_context.width, stream.codec_context.height)
-        offset = _locate(container, stream, scale)
+        offset, log_offset_y = _locate(container, stream, scale, use_log)
         container.seek(0, stream=stream)
         times: list[float] = []
         texts: list[NDArray[np.float64]] = []
@@ -129,15 +153,10 @@ def read_hud(path: Path, *, use_log: bool = True) -> HudFrames:
         for frame in container.decode(stream):
             if frame.time is None:
                 continue
-            if (
-                use_log
-                and scale == 2
-                and len(times) % 4 == 0
-                and frame.format.name == "yuv420p"
-            ):
-                plane = frame.planes[0]
-                luma = np.frombuffer(plane, np.uint8).reshape(-1, plane.line_size)
-                tracker.observe(frame.time, luma[1600:1990, :800])
+            if use_log and len(times) % 4 == 0:
+                luma = _log_luma(frame, scale)
+                if luma is not None:
+                    tracker.observe(frame.time, crop_log(luma, log_offset_y))
             text, bar = crop_hud(frame.to_ndarray(format="rgb24"), scale, offset)
             times.append(frame.time)
             texts.append(text)
@@ -154,4 +173,5 @@ def read_hud(path: Path, *, use_log: bool = True) -> HudFrames:
         duration=float(duration),
         offset=offset,
         log_lines=tuple(tracker.lines),
+        log_offset_y=log_offset_y,
     )

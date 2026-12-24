@@ -45,6 +45,8 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
         )
         extra = {
             "battleLog": {
+                # 既定の位置からの縦のずれ（px、4K基準）
+                "offsetYPx": frames.log_offset_y,
                 "hits": len(hits),
                 "damage": sum(h.damage for h in hits),
                 "uncertainLines": sum(

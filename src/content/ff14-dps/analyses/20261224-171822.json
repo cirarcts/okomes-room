@@ -1,7 +1,7 @@
 {
   "schemaVersion": 1,
   "source": {
-    "file": "ファイナルファンタジーXIV_20261224171822_RPR.webm",
+    "file": "ファイナルファンタジーXIV_20261224171822_RPR.webm",
     "durationSec": 310.727,
     "frameRate": 59.94
   },
@@ -266,6 +266,15 @@
     "rejectedRatio": 0.0178,
     "medianConfidence": 0.876,
     "hudOffsetPx": [1, 0],
-    "barFilledPoints": 0
+    "barFilledPoints": 0,
+    "battleLog": {
+      "offsetYPx": 9,
+      "hits": 264,
+      "damage": 9418424,
+      "uncertainLines": 0,
+      "excludedFrames": 0,
+      "estimatedPoints": [],
+      "reviewAtSec": []
+    }
   }
 }
