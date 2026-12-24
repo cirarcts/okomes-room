@@ -11,12 +11,14 @@ import {
   videoToElapsed,
   type VideoTimeline,
 } from '../../lib/ff14DpsVideo';
+import { FOLLOW_MODES, type FollowMode } from './chartZoom';
 import HpChart, { type HpChartSeries } from './HpChart';
 import HpSnapshot from './HpSnapshot';
 import MeasurementTimeline from './MeasurementTimeline';
 import VideoPanel, { type VideoController } from './VideoPanel';
 import './HpExplorer.css';
 
+const FOLLOW_STORAGE_KEY = 'okomes-room:ff14-dps:follow-mode';
 const THEATER_MODE_STORAGE_KEY = 'okomes-room:ff14-dps:theater-mode';
 
 export interface TakeVideo {
@@ -74,6 +76,7 @@ interface Props {
 export default function HpExplorer({ series, videos, labels }: Props) {
   const [selectedId, setSelectedId] = useState(videos[0]?.id);
   const [videoSec, setVideoSec] = useState<number | null>(null);
+  const [followMode, setFollowMode] = useState<FollowMode>('center');
   const [theaterMode, setTheaterMode] = useState(false);
   const theaterRef = useRef<HTMLDivElement>(null);
   const theaterToggleRef = useRef<HTMLButtonElement>(null);
@@ -132,6 +135,26 @@ export default function HpExplorer({ series, videos, labels }: Props) {
     document.addEventListener('click', playTake);
     return () => document.removeEventListener('click', playTake);
   }, [selectedId, videos]);
+
+  useLayoutEffect(() => {
+    try {
+      const saved = window.localStorage.getItem(FOLLOW_STORAGE_KEY);
+      const mode = FOLLOW_MODES.find((value) => value === saved);
+      // eslint-disable-next-line react-hooks/set-state-in-effect -- SSRと初回描画を揃え、保存済みの設定を復元する。
+      if (mode) setFollowMode(mode);
+    } catch {
+      // 保存できない環境では中央固定から始める。
+    }
+  }, []);
+
+  function changeFollowMode(mode: FollowMode) {
+    setFollowMode(mode);
+    try {
+      window.localStorage.setItem(FOLLOW_STORAGE_KEY, mode);
+    } catch {
+      // 保存できない場合も3グラフには反映する。
+    }
+  }
 
   function toggleTheaterMode() {
     const enabled = !theaterMode;
@@ -210,6 +233,8 @@ export default function HpExplorer({ series, videos, labels }: Props) {
   }
 
   const sync = {
+    followMode,
+    onFollowChange: changeFollowMode,
     recordingLabel: (id: string) => videos.find((v) => v.id === id)?.label,
     onSelectRecording: selectRecording,
     cursor: phase === 'measuring' ? elapsed : null,
