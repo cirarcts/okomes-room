@@ -57,6 +57,21 @@ describe('compareJobs', () => {
     expect(result?.results.map((r) => [r.best.id, r.takeCount])).toEqual([['trial', 1]]);
   });
 
+  it('条件を変えた記録は、最速でも順位と記録数に含めない', () => {
+    const result = compareJobs([
+      take({ id: 'base', durationSec: 270 }),
+      take({ id: 'materia', durationSec: 250, variant: 'materia' }),
+      take({ id: 'only-materia', job: 'BLM', durationSec: 240, variant: 'materia' }),
+    ]);
+    expect(result?.results.map((r) => [r.best.id, r.takeCount])).toEqual([['base', 1]]);
+    expect(
+      compareJobs([
+        take({ id: 'trial', status: 'trial', durationSec: 270 }),
+        take({ id: 'materia', durationSec: 250, variant: 'materia' }),
+      ])?.basis,
+    ).toBe('trial');
+  });
+
   it('同じ計測時間なら、先に記録したテイクを代表にする', () => {
     const result = compareJobs([
       take({ id: 'later', durationSec: 270, recordedOn: new Date('2026-12-02') }),

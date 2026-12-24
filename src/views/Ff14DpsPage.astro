@@ -2,12 +2,13 @@
 import { getCollection, getEntry } from 'astro:content';
 
 import HpExplorer, { type TakeVideo } from '../components/ff14-dps/HpExplorer';
+import MateriaComparison from '../components/ff14-dps/MateriaComparison.astro';
 import TimeVariation from '../components/ff14-dps/TimeVariation.astro';
 import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
 import { BURST_DURATION_SEC, burstWindows } from '../lib/ff14DamageGap';
 import { averageDps, burstBreakdown, formatDps } from '../lib/ff14EstimatedDps';
-import { summarizeTimeVariation } from '../lib/ff14TimeVariation';
+import { compareVariant, summarizeTimeVariation } from '../lib/ff14TimeVariation';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
 
@@ -120,6 +121,7 @@ const copy = {
     less: '折りたたむ',
     trial: '試験記録',
     note: 'メモ',
+    variants: { materia: 'マテリアあり' },
     method: '測定方法',
     hpEvidenceTitle: '木人の総HPをどう求めたか',
     hpEvidence: [
@@ -136,7 +138,8 @@ const copy = {
       '一部の録画では、HP表示が隠れた区間をバトルログとHPバーで検算し、グラフに推定値を補っています。計測の開始・終了は画面のHP表示で判定します。',
       '通常エリアに配置されたLv100木人の総HPは、この展示の測定では一律9,415,000とする。',
       '装備はIL770（新式）で統一する。',
-      'マテリアや食事、薬等のバフは使用しない。',
+      '基準の記録では、マテリアや食事、薬等のバフは使用しない。',
+      '「マテリアあり」の記録は、マテリアの装着だけを変えた追加の測定。ジョブの順位やタイムのばらつきには含めず、同じジョブの基準の記録とだけ比べる。',
     ],
   },
   en: {
@@ -230,6 +233,7 @@ const copy = {
     less: 'Show less',
     trial: 'Trial',
     note: 'Note',
+    variants: { materia: 'With materia' },
     method: 'How it is measured',
     hpEvidenceTitle: 'How we determined maximum HP',
     hpEvidence: [
@@ -246,7 +250,8 @@ const copy = {
       'For some recordings, gaps in the HP display are filled with estimates checked against the battle log and HP bar. Start and end times still come from the on-screen HP display.',
       'This exhibit uses a fixed maximum HP of 9,415,000 for level 100 open-world striking dummies.',
       'Gear is unified at item level 770 (the latest crafted set).',
-      'No buffs from materia, food, potions or similar are used.',
+      'Baseline takes use no buffs from materia, food, potions or similar.',
+      'Takes marked "With materia" are extra measurements that change only the materia. They are left out of the job ranking and time variation, and are compared only with baseline takes of the same job.',
     ],
   },
 }[locale];
@@ -276,6 +281,7 @@ const records = await Promise.all(
       job: data.job,
       category: data.category,
       status: data.status,
+      variant: data.variant,
       recordedOn: data.recordedOn,
       durationSec: analysis.data.durations.toResetSec,
     };
@@ -288,15 +294,17 @@ records.sort(
 );
 
 const comparison = compareJobs(records.map((record) => record.take));
-const timeVariation = summarizeTimeVariation(
-  records.map(({ take, data: { patch, itemLevel, measurementSet, recordedAt } }) => ({
+const timedTakes = records.map(
+  ({ take, data: { patch, itemLevel, measurementSet, recordedAt } }) => ({
     ...take,
     patch,
     itemLevel,
     measurementSet,
     recordedAt,
-  })),
+  }),
 );
+const timeVariation = summarizeTimeVariation(timedTakes);
+const materiaComparison = compareVariant(timedTakes, 'materia');
 const chartSeries = (comparison?.results ?? []).map(({ best }) => {
   const record = records.find((r) => r.take.id === best.id);
   if (!record) throw new Error(`記録 "${best.id}" が見つかりません。`);
@@ -307,13 +315,23 @@ const chartSeries = (comparison?.results ?? []).map(({ best }) => {
   };
 });
 
-// 録画（YouTube）がある記録。比較に使った記録を先に、計測時間の短い順に並べる。
+// 録画（YouTube）がある記録。比較に使った記録、基準の記録、条件を変えた記録の順に、
+// それぞれ計測時間の短い順に並べる。
+const videoLabel = ({ job, durationSec, variant, recordedOn }: Take) => {
+  const name = [
+    `${jobName(job)} ${formatDuration(durationSec)}`,
+    ...(variant ? [copy.variants[variant]] : []),
+  ].join(' · ');
+  const date = dateFormat.format(recordedOn);
+  return locale === 'ja' ? `${name}（${date}）` : `${name} (${date})`;
+};
 const bestIds = new Set((comparison?.results ?? []).map(({ best }) => best.id));
 const videos: TakeVideo[] = records
   .filter((record) => record.data.youtube && record.take.status !== 'invalid')
   .sort(
     (a, b) =>
       Number(bestIds.has(b.take.id)) - Number(bestIds.has(a.take.id)) ||
+      Number(a.take.variant !== undefined) - Number(b.take.variant !== undefined) ||
       a.take.durationSec - b.take.durationSec,
   )
   .flatMap(({ take, data, analysis }) =>
@@ -321,10 +339,7 @@ const videos: TakeVideo[] = records
       ? [
           {
             id: take.id,
-            label:
-              locale === 'ja'
-                ? `${jobName(take.job)} ${formatDuration(take.durationSec)}（${dateFormat.format(take.recordedOn)}）`
-                : `${jobName(take.job)} ${formatDuration(take.durationSec)} (${dateFormat.format(take.recordedOn)})`,
+            label: videoLabel(take),
             youtubeId: data.youtube.id,
             timeline: {
               durationSec: analysis.source.durationSec,
@@ -461,6 +476,10 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
     )}
 
     {timeVariation.length > 0 && <TimeVariation conditions={timeVariation} {videos} {locale} />}
+
+    {materiaComparison.length > 0 && (
+      <MateriaComparison conditions={materiaComparison} {videos} {locale} />
+    )}
 
     {chartSeries.length > 0 && (
       <section class="grid gap-4" aria-labelledby="ff14-hp">
@@ -627,6 +646,11 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
                 </td>
                 <td class="px-4 py-3 whitespace-nowrap">{data.patch ?? '—'}</td>
                 <td class="text-muted px-4 py-3">
+                  {take.variant && (
+                    <span class="border-warm/50 text-warm mr-2 inline-block rounded-sm border px-1.5 text-xs whitespace-nowrap">
+                      {copy.variants[take.variant]}
+                    </span>
+                  )}
                   {(locale === 'ja' ? data.note : data.noteEn) ?? ''}
                 </td>
               </tr>
