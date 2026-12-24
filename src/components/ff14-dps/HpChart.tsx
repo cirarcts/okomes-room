@@ -19,7 +19,15 @@ import { formatDuration, hpAt } from '../../lib/ff14Dps';
 import { burstWindows, damageGap, formatGap } from '../../lib/ff14DamageGap';
 import { dpsSeries, estimatedDpsAt, formatDps, type DpsWindow } from '../../lib/ff14EstimatedDps';
 import { chartColorToken } from './chartColors';
-import { panRange, zoomRange, ZOOM_LEVELS, type ZoomRange } from './chartZoom';
+import {
+  FOLLOW_MODES,
+  followRange,
+  type FollowMode,
+  panRange,
+  zoomRange,
+  ZOOM_LEVELS,
+  type ZoomRange,
+} from './chartZoom';
 
 // 使う部品だけを読み込み、JavaScriptの量を抑える
 registerEcharts([
@@ -107,11 +115,14 @@ interface Props {
     zoomIn: string;
     zoomOut: string;
     zoomReset: string;
+    follow: { label: string } & Record<FollowMode, string>;
     /** 強調している系列に添える札（例：再生中） */
     current: string;
   };
   /** 再生位置（計測開始からの経過秒）。縦線で示す。null なら表示しない。 */
   cursor?: number | null;
+  followMode?: FollowMode;
+  onFollowChange?: (mode: FollowMode) => void;
   /** グラフを押したときに、その経過秒を受け取る（録画の再生位置の移動に使う） */
   onSeek?: (elapsedSec: number) => void;
   /** 強調する系列のid（再生中の録画）。線を太くして手前に出し、ほかの系列を薄くする。 */
@@ -147,6 +158,8 @@ export default function HpChart({
   dpsWindow,
   labels,
   cursor = null,
+  followMode = 'off',
+  onFollowChange,
   onSeek,
   highlightId = null,
 }: Props) {
@@ -258,6 +271,7 @@ export default function HpChart({
 
     const option: ChartOption = {
       animation: !reduceMotion,
+      animationDurationUpdate: 0,
       textStyle: { color: muted },
       grid: { ...GRID },
       xAxis: {
@@ -421,13 +435,14 @@ export default function HpChart({
     dpsWindow,
   ]);
 
-  // 再生位置の縦線。再生中は頻繁に変わるため、縦線だけを更新する。
-  // グラフを組み直したときは、上の処理が今の再生位置で引き直す。
+  // 縦線と時間軸を同じ描画で更新する。停止中の手動移動ではこの処理は走らない。
   useEffect(() => {
+    const range = followRange(followMode, ZOOM_LEVELS[xLevel], cursor, end);
     chartRef.current?.setOption({
+      ...(range && { dataZoom: [range] }),
       series: [{ id: CURSOR_SERIES_ID, markLine: { data: cursorMarks(cursor) } }],
     });
-  }, [cursor]);
+  }, [cursor, end, followMode, xLevel]);
 
   /** 倍率を変える。今見ている範囲の中心を保つ。 */
   function changeLevel(axis: ZoomAxis, level: number) {
@@ -501,6 +516,22 @@ export default function HpChart({
         aria-label={labels.zoom}
         className="flex flex-wrap items-center gap-x-5 gap-y-2 text-sm sm:justify-end"
       >
+        {onFollowChange && (
+          <label className="flex items-center gap-2 text-muted">
+            {labels.follow.label}
+            <select
+              className="min-h-11 rounded-md border border-muted/40 bg-subtle px-3 text-fg"
+              value={followMode}
+              onChange={(event) => onFollowChange(FOLLOW_MODES[event.currentTarget.selectedIndex])}
+            >
+              {FOLLOW_MODES.map((mode) => (
+                <option key={mode} value={mode}>
+                  {labels.follow[mode]}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <ZoomControl
           axisLabel={labels.zoomX}
           level={xLevel}

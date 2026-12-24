@@ -36,3 +36,22 @@ export function panRange(current: ZoomRange, fraction: number): ZoomRange | null
   if (Math.abs(start - current.start) < EPSILON) return null;
   return { start, end: start + span };
 }
+
+export const FOLLOW_MODES = ['center', 'page', 'off'] as const;
+export type FollowMode = (typeof FOLLOW_MODES)[number];
+
+/** 時間軸だけを追従させる。ページの境界は計測開始を起点とし、シーク時も同じ範囲を返す。 */
+export function followRange(
+  mode: FollowMode,
+  level: number,
+  cursor: number | null,
+  duration: number,
+): ZoomRange | null {
+  if (mode === 'off' || level <= 1 || cursor === null || duration <= 0) return null;
+  const fraction = clamp(cursor / duration, 0, 1);
+  const span = 100 / level;
+  const target =
+    mode === 'center' ? fraction * 100 - span / 2 : Math.floor(fraction * level) * span;
+  const start = clamp(target, 0, 100 - span);
+  return { start, end: start + span };
+}
