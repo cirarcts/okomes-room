@@ -8,6 +8,7 @@ import {
   type MateriaId,
   type MateriaSlots,
 } from '../../lib/ff14Materia';
+import { hitRates, type HitCounts } from '../../lib/ff14HitRates';
 import type { VariantComparison } from '../../lib/ff14TimeVariation';
 import type { Locale } from '../../lib/locale';
 import type { TakeVideo } from './HpExplorer';
@@ -16,11 +17,13 @@ import TimeDotPlot from './TimeDotPlot.astro';
 interface Props {
   conditions: VariantComparison[];
   materiaSets: { job: Ff14Job; patch: string; itemLevel: number; slots: MateriaSlots }[];
+  /** 判定ごとの件数（テイクのid別）。バトルログを読めたテイクだけにある。 */
+  hitCounts: ReadonlyMap<string, HitCounts>;
   videos: Pick<TakeVideo, 'id' | 'youtubeId'>[];
   locale: Locale;
 }
 
-const { conditions, materiaSets, videos, locale } = Astro.props;
+const { conditions, materiaSets, hitCounts, videos, locale } = Astro.props;
 const copy = {
   ja: {
     title: 'マテリアの有無による違い',
@@ -37,6 +40,14 @@ const copy = {
     mean: '平均',
     patch: 'パッチ',
     second: '秒',
+    rates: 'クリティカル率とダイレクトヒット率',
+    ratesNote:
+      'バトルログを読めたテイクの件数を合算した値です。ヒット数が少ないほど、運によるぶれが大きくなります。',
+    condition: '条件',
+    takes: '対象テイク',
+    hits: 'ヒット数',
+    critical: 'クリティカル率',
+    directHit: 'ダイレクトヒット率',
     materia: '装着したマテリア',
     slot: '部位',
     total: '合計',
@@ -57,6 +68,14 @@ const copy = {
     mean: 'Mean',
     patch: 'Patch',
     second: ' s',
+    rates: 'Critical and direct hit rates',
+    ratesNote:
+      'Rates pool the hits from takes with battle log data. The fewer the hits, the more they vary by chance.',
+    condition: 'Condition',
+    takes: 'Takes read',
+    hits: 'Hits',
+    critical: 'Critical hits',
+    directHit: 'Direct hits',
     materia: 'Materia used',
     slot: 'Slot',
     total: 'Total',
@@ -90,6 +109,15 @@ const groups = [copy.without, copy.with, copy.diff];
         ? [{ job, slots: set.slots, all: GEAR_SLOT_IDS.flatMap((id) => set.slots[id]) }]
         : [];
     });
+    const rateRows = jobs.flatMap(({ job, baseline, variant }) =>
+      [
+        { label: copy.without, takes: baseline.takes },
+        { label: copy.with, takes: variant.takes },
+      ].map(({ label, takes }) => {
+        const counts = takes.flatMap(({ id }) => hitCounts.get(id) ?? []);
+        return { job, label, total: takes.length, read: counts.length, rates: hitRates(counts) };
+      }),
+    );
     const used = countMateria(sets.flatMap(({ all }) => all));
     return (
       <div class="grid min-w-0 gap-3">
@@ -185,6 +213,55 @@ const groups = [copy.without, copy.with, copy.diff];
           {videos}
           {locale}
         />
+        {rateRows.some(({ rates }) => rates) && (
+          <div class="grid min-w-0 gap-2">
+            <h4 class="font-semibold">{copy.rates}</h4>
+            <div
+              class="border-muted/25 overflow-x-auto rounded-lg border"
+              role="region"
+              aria-label={`${copy.rates} (${condition})`}
+            >
+              <table class="w-full min-w-[38rem] text-right text-sm whitespace-nowrap">
+                <caption class="sr-only">
+                  {copy.rates} ({condition})
+                </caption>
+                <thead class="bg-subtle text-muted">
+                  <tr>
+                    {[copy.job, copy.condition].map((label) => (
+                      <th scope="col" class="px-3 py-3 text-left font-semibold">
+                        {label}
+                      </th>
+                    ))}
+                    {[copy.critical, copy.directHit, copy.hits, copy.takes].map((label) => (
+                      <th scope="col" class="px-3 py-3 font-semibold">
+                        {label}
+                      </th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="bg-surface divide-muted/15 divide-y">
+                  {rateRows.map(({ job, label, total, read, rates }) => (
+                    <tr>
+                      <th scope="row" class="px-3 py-3 text-left font-semibold">
+                        {FF14_JOBS[job][locale]}
+                      </th>
+                      <td class="px-3 py-3 text-left">{label}</td>
+                      {[
+                        rates ? `${rates.critical.toFixed(1)}%` : '—',
+                        rates ? `${rates.directHit.toFixed(1)}%` : '—',
+                        rates ? rates.hits.toLocaleString(locale) : '—',
+                        `${read} / ${total}`,
+                      ].map((value) => (
+                        <td class="px-3 py-3 font-mono tabular-nums">{value}</td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <p class="text-muted text-xs">{copy.ratesNote}</p>
+          </div>
+        )}
         {sets.length > 0 && (
           <details class="border-muted/25 bg-surface min-w-0 rounded-lg border px-3 py-3 sm:px-4">
             <summary class="cursor-pointer text-sm font-semibold">{copy.materia}</summary>

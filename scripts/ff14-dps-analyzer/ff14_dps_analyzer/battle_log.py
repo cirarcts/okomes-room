@@ -15,6 +15,18 @@ LOG_Y0 = 1600
 LOG_ROWS = 15
 ROW_HEIGHT = 26
 LOG_WIDTH = 800
+# 判定ごとの「木人に」の開始位置（px、4K基準）。「クリティカル！」などの長さだけ右にずれる。
+# オートアタックは「（名前）の攻撃」の後に続くため、名前の幅で数pxずれる。
+KIND_X = {
+    "normal": (146, 240),
+    "critical": (274, 368),
+    "directHit": (310, 404),
+    "criticalDirectHit": (433, 526),
+}
+SKILL_TOLERANCE_X = 4
+AUTO_TOLERANCE_X = 12
+# 判定の位置の間隔は最小36pxのため、その半分以上のずれは隣の判定と区別できない
+MAX_OFFSET_X = 16
 # 行は26px間隔で並ぶため、半行を超えるずれは隣の行と区別できない
 MAX_OFFSET_Y = 12
 
@@ -68,6 +80,8 @@ class ScrollTracker:
 class Hit:
     time: float
     damage: int
+    target_x: int | None = field(default=None, compare=False)
+    """「木人に」の開始位置（px、4K基準）。読み取りごとに割れた場合は None。"""
 
 
 def _templates() -> tuple[np.ndarray, np.ndarray, np.ndarray]:
@@ -89,15 +103,54 @@ def _windows(row: Image, width: int) -> np.ndarray:
     return _normalize(windows.transpose(1, 0, 2).reshape(-1, 18 * width))
 
 
-def _read(
-    row: Image, digits: np.ndarray, targets: np.ndarray, suffix: np.ndarray
-) -> int | None:
+def _find_target(row: Image, targets: np.ndarray) -> int | None:
+    """「木人に＋攻撃種別」の開始位置を返す。"""
     # 攻撃の種類やクリティカル表示で桁の開始位置が変わる。
     scores = (_windows(row[:, 120:688], 73) @ targets.T).max(axis=1)
     pos = int(scores.argmax())
-    if scores[pos] < 0.70:
+    return 120 + pos if scores[pos] >= 0.70 else None
+
+
+def locate_offset_x(hits: list[Hit]) -> int:
+    """ログの既定の位置からの横のずれ（px、4K基準）を返す。
+
+    名前の幅に左右されないスキルの行が、既定の位置に最も多く一致するずれを選ぶ。
+    同数なら既定の位置に近い方を選び、1行も一致しなければ0を返す。
+    """
+    skills = {skill for skill, _ in KIND_X.values()}
+
+    def count(offset: int) -> int:
+        return sum(h.target_x is not None and h.target_x - offset in skills for h in hits)
+
+    return max(sorted(range(-MAX_OFFSET_X, MAX_OFFSET_X + 1), key=abs), key=count)
+
+
+def classify(x: int | None, offset_x: int = 0) -> str | None:
+    """「木人に」の開始位置から判定を決める。"""
+    if x is None:
         return None
-    start = 120 + pos + 73
+    x -= offset_x
+    for kind, (skill, auto) in KIND_X.items():
+        if abs(x - skill) <= SKILL_TOLERANCE_X or abs(x - auto) <= AUTO_TOLERANCE_X:
+            return kind
+    return None
+
+
+def count_kinds(hits: list[Hit], offset_x: int) -> dict[str, int]:
+    """判定ごとの件数。各ヒットを1つの分類だけに数える。"""
+    counts = {kind: 0 for kind in KIND_X} | {"unclassified": 0}
+    for hit in hits:
+        counts[classify(hit.target_x, offset_x) or "unclassified"] += 1
+    return counts
+
+
+def _read(
+    row: Image, digits: np.ndarray, targets: np.ndarray, suffix: np.ndarray
+) -> int | None:
+    x = _find_target(row, targets)
+    if x is None:
+        return None
+    start = x + 73
     value = 0
     for n in range(7):
         x = start + round(n * 13.4)
@@ -170,11 +223,16 @@ def read_hits(
     for line in lines:
         if line.time >= reset_time:
             continue
-        values = [
-            v for row in line.samples if (v := _read(row, *templates)) is not None
+        rows = [
+            (v, row)
+            for row in line.samples
+            if (v := _read(row, *templates)) is not None
         ]
+        values = [v for v, _ in rows]
         if len(values) >= 2 and len(set(values)) == 1:
-            hits.append(Hit(line.time, values[0]))
+            positions = {_find_target(row, templates[1]) for _, row in rows}
+            target_x = positions.pop() if len(positions) == 1 else None
+            hits.append(Hit(line.time, values[0], target_x))
         elif values:
             uncertain.append(line.time)
     return hits, uncertain

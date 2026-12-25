@@ -250,6 +250,7 @@ const videoPlaylists = defineCollection({
 // FF14 DPS Analyzer：解析ツールの出力（scripts/ff14-dps-analyzer）。ファイル名がテイクのid。
 // ツールの出力をそのまま置き、手で編集しない。表示に使わない項目は検証しない。
 const ff14Seconds = z.number().nonnegative();
+const ff14HitCount = z.number().int().nonnegative();
 const ff14Analyses = defineCollection({
   loader: glob({
     pattern: '*.json',
@@ -274,6 +275,16 @@ const ff14Analyses = defineCollection({
       durations: z.object({ toResetSec: z.number().positive(), toLastHpChangeSec: ff14Seconds }),
       finalHpPercent: z.number().min(0).max(100),
       hpPercent: z.array(z.tuple([ff14Seconds, z.number().min(0).max(100)])).min(1),
+      // バトルログを読めた録画だけにある（2026-12-25以降の解析）。
+      hitCounts: z
+        .object({
+          normal: ff14HitCount,
+          critical: ff14HitCount,
+          directHit: ff14HitCount,
+          criticalDirectHit: ff14HitCount,
+          unclassified: ff14HitCount,
+        })
+        .optional(),
     })
     .refine(
       ({ events }) =>

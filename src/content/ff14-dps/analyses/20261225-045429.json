@@ -325,6 +325,13 @@
     [277.427, 0.3],
     [277.994, 0.1]
   ],
+  "hitCounts": {
+    "normal": 190,
+    "critical": 42,
+    "directHit": 88,
+    "criticalDirectHit": 26,
+    "unclassified": 0
+  },
   "quality": {
     "fightFrames": 16586,
     "rejectedFrames": 493,
@@ -334,6 +341,7 @@
     "barFilledPoints": 0,
     "battleLog": {
       "offsetYPx": 9,
+      "offsetXPx": 0,
       "hits": 346,
       "damage": 9426048,
       "uncertainLines": 0,
