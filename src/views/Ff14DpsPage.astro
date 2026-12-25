@@ -8,6 +8,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { FF14_JOBS, compareJobs, formatDuration, toHpSeries, type Take } from '../lib/ff14Dps';
 import { BURST_DURATION_SEC, burstWindows } from '../lib/ff14DamageGap';
 import { averageDps, burstBreakdown, formatDps } from '../lib/ff14EstimatedDps';
+import { hitRates, type HitCounts } from '../lib/ff14HitRates';
 import { compareVariant, summarizeTimeVariation } from '../lib/ff14TimeVariation';
 import { getPageLocale, localizedPath } from '../lib/locale';
 import { messages } from '../lib/messages';
@@ -120,6 +121,8 @@ const copy = {
     more: 'さらに表示',
     less: '折りたたむ',
     trial: '試験記録',
+    critical: 'クリティカル率',
+    directHit: 'ダイレクトヒット率',
     note: 'メモ',
     variants: { materia: 'マテリアあり' },
     method: '測定方法',
@@ -137,6 +140,7 @@ const copy = {
       'PS5の録画から、HP%の表示とHPバーを1フレームごとに読み取って求める（約1/60秒間隔）。',
       '一部の録画では、HP表示が隠れた区間をバトルログとHPバーで検算し、グラフに推定値を補っています。計測の開始・終了は画面のHP表示で判定します。',
       '通常エリアに配置されたLv100木人の総HPは、この展示の測定では一律9,415,000とする。',
+      'クリティカル率とダイレクトヒット率は、バトルログに1回ずつ表示されるダメージから数える。両方が出たヒットはどちらにも含め、継続ダメージは含めない。必ずクリティカルになる攻撃も含むため、ジョブ間の優劣ではなく同じジョブの記録同士の比較に使う。ログを読み取っていない記録は「—」とする。',
       '装備はIL770（新式）で統一する。',
       '基準の記録では、マテリアや食事、薬等のバフは使用しない。',
       '「マテリアあり」の記録は、マテリアの装着だけを変えた追加の測定。ジョブの順位やタイムのばらつきには含めず、同じジョブの基準の記録とだけ比べる。',
@@ -232,6 +236,8 @@ const copy = {
     more: 'Show more',
     less: 'Show less',
     trial: 'Trial',
+    critical: 'Critical hits',
+    directHit: 'Direct hits',
     note: 'Note',
     variants: { materia: 'With materia' },
     method: 'How it is measured',
@@ -249,6 +255,7 @@ const copy = {
       'The HP% text and HP bar are read frame by frame from PS5 recordings (about 60 frames per second).',
       'For some recordings, gaps in the HP display are filled with estimates checked against the battle log and HP bar. Start and end times still come from the on-screen HP display.',
       'This exhibit uses a fixed maximum HP of 9,415,000 for level 100 open-world striking dummies.',
+      'Critical and direct hit rates count the damage lines in the battle log. Hits that are both count toward both rates, and damage over time is excluded. Guaranteed critical hits are included, so use the rates to compare takes of the same job, not to rank jobs. Records without battle log data show "—".',
       'Gear is unified at item level 770 (the latest crafted set).',
       'Baseline takes use no buffs from materia, food, potions or similar.',
       'Takes marked "With materia" are extra measurements that change only the materia. They are left out of the job ranking and time variation, and are compared only with baseline takes of the same job.',
@@ -306,6 +313,13 @@ const timedTakes = records.map(
 const timeVariation = summarizeTimeVariation(timedTakes);
 const materiaComparison = compareVariant(timedTakes, 'materia');
 const materiaSets = (await getCollection('ff14Materia')).map(({ data }) => data);
+const hitCounts = new Map<string, HitCounts>(
+  records.flatMap(({ take, analysis }) =>
+    analysis.hitCounts ? [[take.id, analysis.hitCounts] as const] : [],
+  ),
+);
+const formatRate = (value: number | undefined) =>
+  value === undefined ? '—' : `${value.toFixed(1)}%`;
 const chartSeries = (comparison?.results ?? []).map(({ best }) => {
   const record = records.find((r) => r.take.id === best.id);
   if (!record) throw new Error(`記録 "${best.id}" が見つかりません。`);
@@ -482,6 +496,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
       <MateriaComparison
         conditions={materiaComparison}
         materiaSets={materiaSets}
+        hitCounts={hitCounts}
         {videos}
         {locale}
       />
@@ -619,7 +634,7 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
         {copy.records}
       </h2>
       <div class="border-muted/25 overflow-x-auto rounded-lg border">
-        <table id="ff14-record-list" class="w-full min-w-[40rem] text-left text-sm">
+        <table id="ff14-record-list" class="w-full min-w-[52rem] text-left text-sm">
           <caption class="sr-only">{copy.recordsCaption}</caption>
           <thead class="bg-subtle text-muted">
             <tr>
@@ -632,6 +647,12 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
               <th scope="col" class="px-4 py-3 text-right font-semibold">
                 {copy.time}
               </th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold whitespace-nowrap">
+                {copy.critical}
+              </th>
+              <th scope="col" class="px-4 py-3 text-right font-semibold whitespace-nowrap">
+                {copy.directHit}
+              </th>
               <th scope="col" class="px-4 py-3 font-semibold">
                 {copy.patch}
               </th>
@@ -641,26 +662,35 @@ const title = 'FINAL FANTASY XIV DPS Analyzer';
             </tr>
           </thead>
           <tbody class="bg-surface divide-muted/15 divide-y">
-            {records.map(({ take, data }, index) => (
-              <tr data-extra-record={index >= initialRecordCount ? '' : undefined}>
-                <td class="px-4 py-3 whitespace-nowrap">{dateFormat.format(take.recordedOn)}</td>
-                <th scope="row" class="px-4 py-3 font-semibold whitespace-nowrap">
-                  {jobName(take.job)}
-                </th>
-                <td class="px-4 py-3 text-right font-mono tabular-nums">
-                  {formatDuration(take.durationSec)}
-                </td>
-                <td class="px-4 py-3 whitespace-nowrap">{data.patch ?? '—'}</td>
-                <td class="text-muted px-4 py-3">
-                  {take.variant && (
-                    <span class="border-warm/50 text-warm mr-2 inline-block rounded-sm border px-1.5 text-xs whitespace-nowrap">
-                      {copy.variants[take.variant]}
-                    </span>
-                  )}
-                  {(locale === 'ja' ? data.note : data.noteEn) ?? ''}
-                </td>
-              </tr>
-            ))}
+            {records.map(({ take, data, analysis }, index) => {
+              const rates = analysis.hitCounts ? hitRates([analysis.hitCounts]) : null;
+              return (
+                <tr data-extra-record={index >= initialRecordCount ? '' : undefined}>
+                  <td class="px-4 py-3 whitespace-nowrap">{dateFormat.format(take.recordedOn)}</td>
+                  <th scope="row" class="px-4 py-3 font-semibold whitespace-nowrap">
+                    {jobName(take.job)}
+                  </th>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">
+                    {formatDuration(take.durationSec)}
+                  </td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">
+                    {formatRate(rates?.critical)}
+                  </td>
+                  <td class="px-4 py-3 text-right font-mono tabular-nums">
+                    {formatRate(rates?.directHit)}
+                  </td>
+                  <td class="px-4 py-3 whitespace-nowrap">{data.patch ?? '—'}</td>
+                  <td class="text-muted px-4 py-3">
+                    {take.variant && (
+                      <span class="border-warm/50 text-warm mr-2 inline-block rounded-sm border px-1.5 text-xs whitespace-nowrap">
+                        {copy.variants[take.variant]}
+                      </span>
+                    )}
+                    {(locale === 'ja' ? data.note : data.noteEn) ?? ''}
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

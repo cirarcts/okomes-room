@@ -54,6 +54,8 @@ def test_votes_reset_and_repeated_damage():
         for i, rows in enumerate([[a], [a, b, a], [a, a], [a, a], [b, b]])
     )
     assert log.read_hits(lines, 4) == ([log.Hit(2, 34567), log.Hit(3, 34567)], [0, 1])
+    # render は「木人に」を148pxに置く
+    assert [h.target_x for h in log.read_hits(lines, 4)[0]] == [148, 148]
     assert log.read_hits((), 4) == ([], [])
 
 
@@ -169,3 +171,74 @@ def test_locate_log_defaults_to_zero_without_readable_rows():
 def test_locate_log_uses_frames_with_damage():
     regions = [log.crop_search_region(screen(9, rows=n)) for n in (0, 0, 2)]
     assert log.locate_log(regions) == 9
+
+
+@pytest.mark.parametrize(
+    ("x", "kind"),
+    [
+        (146, "normal"),
+        (240, "normal"),
+        (274, "critical"),
+        (368, "critical"),
+        (310, "directHit"),
+        (404, "directHit"),
+        (433, "criticalDirectHit"),
+        (526, "criticalDirectHit"),
+        # 許容幅の境界
+        (150, "normal"),
+        (151, None),
+        (228, "normal"),
+        (227, None),
+        (None, None),
+    ],
+)
+def test_classify_by_target_position(x, kind):
+    assert log.classify(x) == kind
+
+
+def test_classification_ranges_do_not_overlap():
+    for x in range(120, 688):
+        matched = [
+            kind
+            for kind, (skill, auto) in log.KIND_X.items()
+            if abs(x - skill) <= log.SKILL_TOLERANCE_X
+            or abs(x - auto) <= log.AUTO_TOLERANCE_X
+        ]
+        assert len(matched) <= 1
+
+
+@pytest.mark.parametrize("offset", [-16, -11, 0, 16])
+def test_horizontal_offset_is_estimated_from_skill_rows(offset):
+    # スキル4種とオートアタック（名前の幅で3pxずれた行）
+    xs = [146, 146, 274, 310, 433, 243, 371]
+    hits = [log.Hit(i, 10000, x + offset) for i, x in enumerate(xs)]
+    assert log.locate_offset_x(hits) == offset
+    assert [log.classify(h.target_x, offset) for h in hits] == [
+        "normal",
+        "normal",
+        "critical",
+        "directHit",
+        "criticalDirectHit",
+        "normal",
+        "critical",
+    ]
+
+
+def test_horizontal_offset_defaults_to_zero():
+    assert log.locate_offset_x([]) == 0
+    assert log.locate_offset_x([log.Hit(1, 10000), log.Hit(2, 10000, 200)]) == 0
+
+
+def test_count_kinds_is_exclusive():
+    hits = [
+        log.Hit(1, 10000, 274),
+        log.Hit(2, 10000, 433),
+        log.Hit(3, 10000),
+    ]
+    assert log.count_kinds(hits, 0) == {
+        "normal": 0,
+        "critical": 1,
+        "directHit": 0,
+        "criticalDirectHit": 1,
+        "unclassified": 1,
+    }

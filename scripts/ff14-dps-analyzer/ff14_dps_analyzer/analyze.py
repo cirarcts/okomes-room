@@ -33,6 +33,7 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
     hits, uncertain = battle_log.read_hits(frames.log_lines, float(frames.times[reset]))
     hits = [h for h in hits if h.time >= frames.times[start] - 1]
     extra = {}
+    hit_counts = {}
     if hits:
         filtered = hybrid.reject_rebounds(
             frames.times, percent, confidence, fraction, series, hits
@@ -43,10 +44,13 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
         series, added, review = hybrid.fill_gaps(
             series, frames.times, percent, filtered, fraction, hits, uncertain
         )
+        offset_x = battle_log.locate_offset_x(hits)
+        hit_counts = {"hitCounts": battle_log.count_kinds(hits, offset_x)}
         extra = {
             "battleLog": {
-                # 既定の位置からの縦のずれ（px、4K基準）
+                # 既定の位置からの縦・横のずれ（px、4K基準）
                 "offsetYPx": frames.log_offset_y,
+                "offsetXPx": offset_x,
                 "hits": len(hits),
                 "damage": sum(h.damage for h in hits),
                 "uncertainLines": sum(
@@ -83,6 +87,8 @@ def analyze(frames: HudFrames, source_name: str) -> dict[str, Any]:
         },
         "finalHpPercent": last.percent,
         "hpPercent": [[_sec(p.time), p.percent] for p in series.points],
+        # ログを読めたときだけ。各ヒットを1つの分類だけに数える
+        **hit_counts,
         "quality": {
             "fightFrames": fight_frames,
             "rejectedFrames": series.rejected_frames,
